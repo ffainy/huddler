@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- initial Huddler v0.1 native tab grouping
+
 ## [0.1.0] - 2026-12-03
 
 ### Added
