@@ -148,53 +148,54 @@
 ### 5.1 planner（纯函数）
 
     function plan({ windowId, tabs, groups, settings, mode, quarantine }) {
-      const candidates = tabs.filter(t => isCandidate(t, settings, quarantine));
-      const buckets = strategyFor(settings.grouping.strategyId)
-                        .buildBuckets(candidates, settings);
+      candidates = tabs.filter(t => candidacy(t, settings, quarantine) === null)
+      buckets = strategy.buildBuckets(candidates, settings)
+      groupKeys = 每个既有组 → 其成员按同一 strategy 分桶后占比最大的 key
 
-      const plans = [];
-      const skipped = [];
-
+      plans = []
       for (const bucket of buckets) {
-        const members = bucket.tabIds;
-        if (members.length < settings.general.minGroupSize) {
-          skipped.push(...members.map(id => ({ tabId: id, reason: 'too-few' })));
-          continue;
-        }
-        const reuse = pickGroupToReuse(bucket, groups, plans);
+        sameSite = 未被占用的组，且 groupKeys.get(group.id) === bucket.key
+        tooFew = bucket.tabIds.length < settings.general.minGroupSize
+        if (tooFew && !(mode === 'auto' && sameSite)) { skip 'too-few'; continue }
+
+        reuse = sameSite ?? pickGroupToReuse(bucket, groups, membersByGroup, claimed)
         plans.push({
-          key: bucket.key, title: bucket.title,
-          color: bucket.color ?? colorForKey(bucket.key, settings),
-          collapsed: bucket.collapsed ?? settings.grouping.collapseNewGroups,
-          tabIds: members,
-          targetGroupId: reuse?.id ?? null,
-          createGroup: reuse === null,
-        });
+          key: bucket.key,
+          title: reuse?.title || bucket.title,
+          color: reuse?.color || bucket.color,
+          tabIds: bucket.tabIds,
+          targetGroupId: reuse?.id ?? -1,
+          create: !reuse,
+        })
+        if (reuse) claimed.add(reuse.id)
       }
-      ...
+      return { plans, skipped, signature, candidateCount }
     }
 
 候选过滤对所有模式一致（ADR-005）：已在组内的 tab（`groupId !== -1`）一律不是候选——无论自动触发还是手动 Huddle now，
-都不把 tab 从用户已有的组里搬出来。手动与自动的差别只剩触发时机。
+都不把 tab 从用户已有的组里搬出来。手动与自动的差别是触发时机，以及自动模式是否允许"单例追加"。
 
-因此进入既有组的唯一路径是"同名组复用"；想把 tab 换组，是用户自己的操作。
+进入既有组有三条路径：**同站点组**（primary）、成员重叠、标题复用。想把 tab 换组，是用户自己的操作。
 
 关键决定都发生在 planner 里：**哪个组会被复用**、**哪些 tab 需要移动**、**哪些被跳过**。applier 只照做。
 
 ### 5.2 复用决策（I2 的核心）
 
+    pickGroupByKey(bucket.key, groups, groupKeys, claimed):
+      存在未占用组，其成员推断出的 key 与 bucket.key 相同 → 复用它。
+      → 组被用户改过名也成立：识别靠成员，不靠标题。
+      → 自动模式下，哪怕 bucket 只有 1 个 tab，也允许并进这个组（单例追加）。
+      → 手动模式仍受 minGroupSize 约束。
+
     pickGroupToReuse(bucket, groups, membersByGroup, claimed):
-      1. 成员优先：统计 bucket.tabIds 落在哪些组，取重叠最多的组（且该组未被其他 plan 占用）。
-         → 保留用户手改的标题/颜色/折叠。
-         → 当前恒为 0：候选已排除所有已分组 tab，保留给未来允许把组成员纳入桶的策略。
-      2. 标题复用：存在未占用组，其 title 与 bucket.title 完全相同。
-         → 当前唯一生效路径：组被清空又重建、或用户手动建了同名组。
+      1. 成员优先：bucket.tabIds 与组内成员重叠最多者（当前恒为 0，候选中没有已分组 tab）。
+      2. 标题复用：未占用组的 title 与 bucket.title 相同。
       3. 都不满足 → 新建组。
 
-    只对 createGroup === true 的 plan 写外观（title/color/collapsed）。
+    只对 create === true 的 plan 写外观（title/color/collapsed）；join 一律保留既有外观。
 
-为什么不反向"以组为主"？因为组的 key 不可知（浏览器不给组打 tag），只能靠成员与标题推断。
-成员是最强信号，标题是次强信号；在"绝不搬动已分组 tab"的约束下，标题成了唯一的连接点。
+为什么不反向"以组为主"？因为浏览器不给组打 tag，只能从成员推断 key。成员的站点分布是客观信号；
+标题只作为没有成员时的兜底。组内混有多个站点时，按"多数成员"定 key——这是启发式，但不会改写用户已有组。
 
 ### 5.3 applier
 
@@ -223,23 +224,28 @@
 applier 不再查询浏览器：成员归属来自 planner 的同一份快照，避免读后写之间状态漂移。
 若 group() 因目标组已消失而失败，记 error 并跳过；下一次 reconcile 会重新决策（I4 自愈）。
 
-### 5.4 satisfied 判定（幂等的正确性来源）
+### 5.4 幂等与 no-op 快路径
 
-    satisfied 当且仅当：
-      - 每个 plan 的 tabIds 全部落在其 targetGroupId 内（新建 plan 则均为未分组）；
-      - 没有候选 tab 落在"错误"的组里；
-      - 计划的 key 集合与上一轮一致（可选，用于抖动检测）。
+    reconcile 每次先 plan，再决定是否写：
+      - plans.length === 0        → 已稳定，零写调用；
+      - signature === lastSignature → 与上次相同的待办，零写调用；
+      - 否则 apply。
 
-只有 `satisfied === false` 才执行 apply。hash 仅作为"事件风暴时少算一次"的快路径——**正确性不依赖 hash**。
+    apply 只对"不在目标组内"的 tab 发 group()；
+    重复 apply 不会重复搬动，因此 I4 由"计划内容 + 只写 pending"共同保证，而不是靠 hash。
 
-### 5.5 签名（用于日志与抖动检测）
+控制器与签名只做"少算一次"的快路径。apply 报错时**不缓存**本次签名（并清掉该窗口旧签名），
+下一次触发会重新计划——避免一次瞬时失败把窗口卡成永久 no-op。
+
+### 5.5 签名
 
     signature = plans
-      .map(p => [p.key, p.title, p.color, p.collapsed ? 1 : 0, p.tabIds.slice().sort().join(',')].join('\u0001'))
+      .map(p => [p.key, p.targetGroupId, p.tabIds.join('.')].join(':'))
       .sort()
-      .join('\u0002')
+      .join('|')
 
-签名不包含 groupId：apply 之后重算签名不变，因此可用于"目标状态是否稳定"的判定。
+包含 targetGroupId 以区分"新建"与"加入既有组"；不含标题/颜色（它们不改变搬动行为）。
+成功 apply 后候选通常全部消失，下一次计划为空；失败时刻意不缓存，见 5.4。
 
 ## 6. 关键算法
 
@@ -283,33 +289,38 @@ applier 不再查询浏览器：成员归属来自 planner 的同一份快照，
 - 颜色只由 key 决定，**不做窗口内去重**：9 色够用，冲突无害；去重会让颜色随窗口内容变化，破坏 P4。
 - 颜色名不在 9 色内时回落 `grey`（`tabGroups.update` 对非法值会拒绝）。
 
-### 6.3 候选过滤（`isCandidate`）
+### 6.3 候选过滤（`candidacy`）
 
-    顺序：窗口可操作 → 非 incognito → 有可用 URL/hostname → 非固定（除非 includePinned）
-          → 不在 excludedDomains（支持 *.suffix） → 不匹配 excludedUrlPrefixes
-          → 不在 quarantine（用户刚手动拖出组的 tab）
+    tab.id 有效 → 非 pinned（除非 includePinned）→ 不在 quarantine（预留，当前恒空）
+    → 尚未在组内 → 有 http(s) hostname → 不在 excludedDomains（host 与 stripWww(host) 都查）
+    → 不匹配 excludedUrlPrefixes
+
+隐身窗口的 tab 是否可见由浏览器与扩展权限决定；planner 不做额外判断。
 
 ### 6.4 防抖与串行（`controller.js`）
 
-- 所有事件 → 单一 debounce（`settings.general.debounceMs`，默认 400ms，trailing edge）。
-- `applying` 标志：apply 期间产生的事件被丢弃（`tabs.group` 必然触发 `onMoved`/`onAttached`）。
-- 全局串行队列：同一时刻最多一个 reconcile 在执行；后续请求合并为一次（pending flag）。
-- 设置变更时：重读设置、重建 debounce 间隔、按 triggers 重新 add/remove 监听。
+- 每个窗口一个 timer；新事件清掉旧 timer，trailing edge 执行一次（`debounceMs`，默认 400ms）。
+- `applying` 标志全局唯一：apply 期间来的请求不丢弃，而是 250ms 后再排一次。
+- 同一时刻最多一个 reconcile；`lastSignature` 按窗口记录。
+- 监听器只注册一次、常驻；triggers 在回调里判断，不做动态 add/remove。
+- 设置变化：重读设置、清空所有签名；若自动分组刚被打开，对当前窗口立即整理一次。
 
 ## 7. 事件与生命周期
 
+监听器常驻注册；下表"默认触发"指设置里的 trigger 默认值，回调仍会检查开关。
+
 | 事件 | 默认触发 | 说明 |
 | --- | --- | --- |
-| `tabs.onCreated` | ✅ | 新标签页；`pendingUrl` 时跳过本次，等 URL 落定 |
+| `tabs.onCreated` | ✅ | 新标签页；URL 未落定时按 `pendingUrl` 判断 |
 | `tabs.onUpdated` | ✅ | **仅 `changeInfo.url`**：避免标题/status 多次更新造成多次整理 |
-| `tabs.onMoved` | ✅ | 用户拖拽顺序；可能由自身 apply 触发（被抑制） |
-| `tabs.onAttached` / `onDetached` | ✅ | 跨窗口拖拽、组内拖出；用于 quarantine 判定 |
-| `tabs.onActivated` | ❌ | 只在用户开启 focus trigger 时订阅；焦点变化噪声大 |
-| `tabs.onRemoved` | 仅清理 | 不触发整理（关 tab 时突然搬动其他 tab 很吓人） |
-| `windows.onRemoved` | 仅清理 | 清理 lastApplied / 队列 |
-| `storage.onChanged` | ✅ | 设置热更新；清空 hash 快路径 |
-| `tabGroups.onUpdated` | 观察 | 记录用户手改名/改色；不自动回写（I2） |
-| `runtime.onInstalled` / `onStartup` | 初始化 | 写默认设置；**不**自动整理（安静启动） |
+| `tabs.onMoved` | ✅ | 用户拖拽顺序；自身 apply 也会触发，由签名快路径吸收 |
+| `tabs.onAttached` / `onDetached` | ✅ | 跨窗口移动；两个窗口各排一次 |
+| `tabs.onActivated` | ❌ | 默认关；开启后切换标签页也会整理 |
+| `tabs.onRemoved` | — | 不订阅：关 tab 时突然搬动其他 tab 很吓人 |
+| `windows.onRemoved` | 仅清理 | 清理该窗口的 timer 与签名 |
+| `storage.onChanged` | ✅ | 设置热更新；清空签名；自动刚开启时整理当前窗口 |
+| `tabGroups.onUpdated` | — | 不订阅；用户改名/改色不需要回写（I2） |
+| `runtime.onInstalled` / `onStartup` | 初始化 | 不订阅；SW 启动时 load + register，**不**自动整理（安静启动） |
 
 MV3 生命周期约定：
 

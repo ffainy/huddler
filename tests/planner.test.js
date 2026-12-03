@@ -98,6 +98,47 @@ describe('plan', () => {
     expect(a.signature).not.toBe('');
   });
 
+  it('joins a lone new tab to an existing same-site group in auto mode', () => {
+    const tabs = [
+      tab(1, 'https://github.com/a', { groupId: 7 }),
+      tab(2, 'https://github.com/b'),
+    ];
+    const groups = [{ id: 7, title: 'Work', color: 'red' }];
+    const result = plan({ windowId: 1, tabs, groups, settings: settings(), mode: 'auto' });
+    expect(result.plans).toHaveLength(1);
+    expect(result.plans[0].targetGroupId).toBe(7);
+    expect(result.plans[0].create).toBe(false);
+    expect(result.plans[0].title).toBe('Work');
+    expect(result.plans[0].color).toBe('red');
+    expect(result.plans[0].tabIds).toEqual([2]);
+  });
+
+  it('leaves a lone new tab alone in manual mode', () => {
+    const tabs = [
+      tab(1, 'https://github.com/a', { groupId: 7 }),
+      tab(2, 'https://github.com/b'),
+    ];
+    const groups = [{ id: 7, title: 'Work', color: 'red' }];
+    const result = plan({ windowId: 1, tabs, groups, settings: settings() });
+    expect(result.plans).toHaveLength(0);
+    expect(result.skipped['too-few']).toBe(1);
+  });
+
+  it('adds a new batch to the existing same-site group instead of duplicating it', () => {
+    const tabs = [
+      tab(1, 'https://github.com/a', { groupId: 7 }),
+      tab(2, 'https://github.com/b', { groupId: 7 }),
+      tab(3, 'https://github.com/c'),
+      tab(4, 'https://github.com/d'),
+    ];
+    const groups = [{ id: 7, title: 'Work', color: 'red' }];
+    const result = plan({ windowId: 1, tabs, groups, settings: settings(), mode: 'auto' });
+    expect(result.plans).toHaveLength(1);
+    expect(result.plans[0].targetGroupId).toBe(7);
+    expect(result.plans[0].create).toBe(false);
+    expect(result.plans[0].tabIds).toEqual([3, 4]);
+  });
+
   it('respects the minimum group size', () => {
     const tabs = [tab(1, 'https://a.com/'), tab(2, 'https://a.com/x'), tab(3, 'https://b.com/')];
     const result = plan({ windowId: 1, tabs, groups: [], settings: settings({ general: { minGroupSize: 3 } }) });

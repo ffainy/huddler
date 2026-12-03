@@ -54,8 +54,12 @@ export function createController(api) {
         lastSignature: lastSignature.get(windowId) || '',
         mode,
       });
-      lastSignature.set(windowId, result.planSet.signature);
-      if (result.report && result.report.errors.length) warn('apply errors', result.report.errors);
+      if (result.report && result.report.errors.length) {
+        lastSignature.delete(windowId);
+        warn('apply errors', result.report.errors);
+      } else {
+        lastSignature.set(windowId, result.planSet.signature);
+      }
       return result;
     } catch (error) {
       warn('reconcile failed', error);
@@ -76,9 +80,17 @@ export function createController(api) {
   }
 
   function register() {
-    api.tabs.onCreated.addListener((tab) => onTabChanged(tab));
+    api.tabs.onCreated.addListener((tab) => {
+      if (!settings.general.triggers.created) return;
+      onTabChanged(tab);
+    });
     api.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
-      if (changeInfo && changeInfo.url) onTabChanged(tab);
+      if (!changeInfo || !changeInfo.url || !settings.general.triggers.updated) return;
+      onTabChanged(tab);
+    });
+    api.tabs.onActivated.addListener((info) => {
+      if (!shouldAutoRun() || !settings.general.triggers.activated) return;
+      schedule(info && info.windowId, 'auto');
     });
     api.tabs.onMoved.addListener((tabId, info) => {
       if (!shouldAutoRun() || !settings.general.triggers.moved) return;
@@ -100,8 +112,15 @@ export function createController(api) {
     });
     api.storage.onChanged.addListener((changes, area) => {
       if (area !== 'local' || !changes || !changes[SETTINGS_KEY]) return;
+      const wasAuto = settings.general.autoGroup;
       settings = normalizeSettings(changes[SETTINGS_KEY].newValue);
+      lastSignature.clear();
       log('settings updated');
+      if (!wasAuto && settings.general.autoGroup) {
+        currentWindowId().then((windowId) => {
+          if (typeof windowId === 'number') schedule(windowId, 'auto', 300);
+        });
+      }
     });
 
     api.runtime.onMessage.addListener((message, sender, sendResponse) => {
@@ -127,7 +146,8 @@ export function createController(api) {
 
   async function readState(windowId) {
     const { tabs, groups } = await snapshot(api, windowId);
-    const planned = plan({ windowId, tabs, groups, settings });
+    const mode = settings.general.autoGroup ? 'auto' : 'manual';
+    const planned = plan({ windowId, tabs, groups, settings, mode });
     const preview = summarize(planned);
     const ungrouped = tabs.filter((t) => typeof t.groupId !== 'number' || t.groupId === -1).length;
     return {
@@ -151,8 +171,13 @@ export function createController(api) {
     if (type === 'get-settings') return { settings };
 
     if (type === 'save-settings') {
+      const wasAuto = settings.general.autoGroup;
       settings = normalizeSettings(message.settings);
       await api.storage.local.set({ [SETTINGS_KEY]: settings });
+      if (!wasAuto && settings.general.autoGroup) {
+        const windowId = await currentWindowId(message.windowId);
+        if (typeof windowId === 'number') schedule(windowId, 'auto', 300);
+      }
       return { settings };
     }
 

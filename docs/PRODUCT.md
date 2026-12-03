@@ -84,11 +84,14 @@
 
 ### v0.2 —— 自动（信任建立）
 
-- 自动触发：onCreated / onUpdated / onMoved / onActivated（各自可关），统一 debounce（默认 400ms）。
-- 反馈环防护：应用期间抑制事件 + 计划 hash 抑制 no-op + 每窗口串行执行。
-- popup："当前站点不抱团"开关；Ungroup all（能力允许时显示）。
-- 完整 i18n（en / zh_CN）、dark/light/system 主题。
-- 键盘快捷键 `Huddle now`（commands API，建议 `Ctrl/Cmd+Shift+H`）。
+- 自动触发：onCreated / onUpdated（仅 URL 变化）/ onMoved / onActivated（各自可关），跨窗口的 onAttached / onDetached 也会整理；统一 settle delay（默认 400ms，200–1500 可调）。
+- **自动模式允许单例追加**：只要窗口里已有同站点的组，一个新开的标签页也能并进去；组被用户改过名也认站点，不靠标题。
+- 仍然**不搬动任何已分组标签页**，也**不覆盖既有组的外观**；自动只做"把未分组的同类标签页送到既有组"或"新建组"。
+- 打开自动开关时立即整理一次当前窗口；关闭后所有自动触发静默。
+- 反馈环防护：应用期间新事件延后 + 计划签名抑制 no-op + 每窗口串行执行。
+- popup："当前站点不抱团"开关（v0.1 已有）；i18n 与主题（v0.1 已有）。
+
+本期未纳入（见 DEFERRED）：Ungroup all、键盘快捷键。
 
 ### v0.3 —— 规则（跨站点意图分组）
 

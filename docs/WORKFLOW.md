@@ -158,7 +158,7 @@ scope 取值：`background` `core` `grouping` `rules` `popup` `settings` `i18n` 
 | 检查 | 命令 | 失败含义 |
 | --- | --- | --- |
 | 单测 | `npm test` | 逻辑或不变式被破坏 |
-| 类型 | （v0.2）`tsc --checkJs` | JSDoc 与实现不一致 |
+| 类型 | （v0.3）`tsc --checkJs` | JSDoc 与实现不一致 |
 | 构建 | `node scripts/build.js` | 产物无法生成 |
 | i18n | 包含在 `npm test` | 两语言键不一致 |
 | token | 包含在 `npm test` | 主题 token 不对齐 / 硬编码颜色 |

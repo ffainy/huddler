@@ -123,7 +123,28 @@
     "message": "自动分组"
   },
   "settings.autoGroupHint": {
-    "message": "v0.2 才上线。现在在弹窗里点一下就好。"
+    "message": "你停手一小会儿后，在后台把新标签页抱团。"
+  },
+  "settings.debounce": {
+    "message": "整理延迟"
+  },
+  "settings.debounceHint": {
+    "message": "标签页变化后等多久再整理。"
+  },
+  "settings.triggersHint": {
+    "message": "哪些标签页变化会唤醒自动整理。"
+  },
+  "settings.triggerCreated": {
+    "message": "新开标签页"
+  },
+  "settings.triggerUpdated": {
+    "message": "标签页跳转"
+  },
+  "settings.triggerMoved": {
+    "message": "拖动标签页"
+  },
+  "settings.triggerActivated": {
+    "message": "切换标签页"
   },
   "settings.includePinned": {
     "message": "包含固定标签页"
@@ -135,7 +156,7 @@
     "message": "最小分组"
   },
   "settings.minGroupSizeHint": {
-    "message": "达到这个数量才建组。"
+    "message": "新建组至少要这么多标签页；已有同站点组仍可接收单个新标签。"
   },
   "settings.normalization": {
     "message": "分组依据"

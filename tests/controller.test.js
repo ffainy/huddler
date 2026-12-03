@@ -1,0 +1,109 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createController } from '../src/background/controller.js';
+import { normalizeSettings } from '../src/core/settings.js';
+import { createFakeBrowser, tab } from './helpers/fake-browser.js';
+
+function build(settings, tabs, groups = []) {
+  const fake = createFakeBrowser({
+    tabs,
+    groups,
+    storage: { settings: normalizeSettings(settings) },
+  });
+  const controller = createController(fake.api);
+  return { fake, controller };
+}
+
+async function boot(options) {
+  const { fake, controller } = build(options.settings, options.tabs, options.groups);
+  await controller.load();
+  controller.register();
+  return { fake, controller };
+}
+
+async function tick(ms = 400) {
+  await vi.advanceTimersByTimeAsync(ms);
+}
+
+const writes = (fake) => fake.calls.filter((call) => call.fn === 'group' || call.fn === 'update');
+
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => vi.useRealTimers());
+
+describe('controller auto-grouping', () => {
+  it('does nothing on tab events while auto-grouping is off', async () => {
+    const { fake } = await boot({
+      tabs: [tab(1, 'https://github.com/a'), tab(2, 'https://github.com/b')],
+    });
+    fake.emit('created', tab(2, 'https://github.com/b'));
+    await tick();
+    expect(writes(fake)).toHaveLength(0);
+  });
+
+  it('groups new same-site tabs after the settle delay', async () => {
+    const { fake } = await boot({
+      settings: { general: { autoGroup: true, debounceMs: 200 } },
+      tabs: [tab(1, 'https://github.com/a'), tab(2, 'https://github.com/b')],
+    });
+    fake.emit('created', tab(2, 'https://github.com/b'));
+    await tick(150);
+    expect(writes(fake)).toHaveLength(0);
+    await tick(100);
+    const grouped = fake.calls.filter((call) => call.fn === 'group');
+    expect(grouped).toHaveLength(1);
+    expect(grouped[0].options.tabIds).toEqual([1, 2]);
+  });
+
+  it('coalesces a burst of tab events into one run', async () => {
+    const { fake } = await boot({
+      settings: { general: { autoGroup: true, debounceMs: 200 } },
+      tabs: [tab(1, 'https://github.com/a'), tab(2, 'https://github.com/b')],
+    });
+    fake.emit('created', tab(2, 'https://github.com/b'));
+    await tick(100);
+    fake.emit('updated', 2, { url: 'https://github.com/c' }, tab(2, 'https://github.com/c'));
+    await tick(100);
+    fake.emit('moved', 2, { windowId: 1, fromIndex: 1, toIndex: 0 });
+    await tick(250);
+    expect(fake.calls.filter((call) => call.fn === 'group')).toHaveLength(1);
+  });
+
+  it('honours the created trigger switch', async () => {
+    const { fake } = await boot({
+      settings: { general: { autoGroup: true, triggers: { created: false } } },
+      tabs: [tab(1, 'https://github.com/a'), tab(2, 'https://github.com/b')],
+    });
+    fake.emit('created', tab(2, 'https://github.com/b'));
+    await tick();
+    expect(writes(fake)).toHaveLength(0);
+  });
+
+  it('adds a single new tab to an existing same-site group without touching its look', async () => {
+    const { fake } = await boot({
+      settings: { general: { autoGroup: true, debounceMs: 200 } },
+      tabs: [
+        tab(1, 'https://github.com/a', { groupId: 7 }),
+        tab(2, 'https://github.com/b'),
+      ],
+      groups: [{ id: 7, windowId: 1, title: 'Work', color: 'red' }],
+    });
+    fake.emit('created', tab(2, 'https://github.com/b'));
+    await tick(250);
+    const groups = fake.calls.filter((call) => call.fn === 'group');
+    expect(groups).toHaveLength(1);
+    expect(groups[0].options.groupId).toBe(7);
+    expect(groups[0].options.tabIds).toEqual([2]);
+    expect(fake.calls.filter((call) => call.fn === 'update')).toHaveLength(0);
+  });
+
+  it('runs once when auto-grouping is switched on in settings', async () => {
+    const { fake, controller } = await boot({
+      tabs: [tab(1, 'https://github.com/a'), tab(2, 'https://github.com/b')],
+    });
+    await controller.handleMessage({
+      type: 'save-settings',
+      settings: normalizeSettings({ general: { autoGroup: true, debounceMs: 200 } }),
+    });
+    await tick(350);
+    expect(fake.calls.filter((call) => call.fn === 'group')).toHaveLength(1);
+  });
+});

@@ -93,6 +93,30 @@ function makeSegmented(options, current, onChange, ariaKey) {
   return control;
 }
 
+function makeSliderRow(labelKey, hintKey, options) {
+  const row = h('div', 'slider-row' + (options.disabled ? ' is-disabled' : ''));
+  const group = h('span', 'slider-label-group');
+  group.append(h('span', 'slider-label', t(labelKey)), h('span', 'slider-hint', t(hintKey)));
+  const input = h('input');
+  input.type = 'range';
+  input.min = String(options.min);
+  input.max = String(options.max);
+  input.step = String(options.step);
+  input.value = String(options.value);
+  input.disabled = Boolean(options.disabled);
+  input.setAttribute('aria-label', t(labelKey));
+  const out = h('span', 'slider-value', input.value + (options.suffix || ''));
+  input.addEventListener('input', () => {
+    out.textContent = input.value + (options.suffix || '');
+  });
+  input.addEventListener('change', () => {
+    options.onChange(Number(input.value));
+    markDirty();
+  });
+  row.append(group, input, out);
+  return row;
+}
+
 function makeColorRow() {
   const row = h('div', 'setting-row has-segmented');
   const label = h('span', 'setting-label');
@@ -124,9 +148,33 @@ function makeColorRow() {
 }
 
 function buildGeneral() {
-  return [
+  const auto = draft.general.autoGroup;
+  const trigger = draft.general.triggers;
+  const triggerRow = (key, name) => {
+    const control = makeToggle(trigger[key], (value) => { trigger[key] = value; }, 'settings.trigger' + name);
+    if (!auto) control.querySelector('input').disabled = true;
+    return settingRow('settings.trigger' + name, null, control, auto ? '' : 'is-disabled');
+  };
+  const rows = [
     settingRow('settings.autoGroup', 'settings.autoGroupHint',
-      makeToggle(draft.general.autoGroup, (value) => { draft.general.autoGroup = value; }, 'settings.autoGroup'), 'is-disabled'),
+      makeToggle(auto, (value) => {
+        draft.general.autoGroup = value;
+        renderContent();
+      }, 'settings.autoGroup')),
+    makeSliderRow('settings.debounce', 'settings.debounceHint', {
+      min: 200,
+      max: 1500,
+      step: 100,
+      value: draft.general.debounceMs,
+      suffix: ' ms',
+      disabled: !auto,
+      onChange: (value) => { draft.general.debounceMs = value; },
+    }),
+    h('p', 'rule-note', t('settings.triggersHint')),
+    triggerRow('created', 'Created'),
+    triggerRow('updated', 'Updated'),
+    triggerRow('moved', 'Moved'),
+    triggerRow('activated', 'Activated'),
     settingRow('settings.includePinned', 'settings.includePinnedHint',
       makeToggle(draft.general.includePinned, (value) => { draft.general.includePinned = value; }, 'settings.includePinned')),
     settingRow('settings.minGroupSize', 'settings.minGroupSizeHint',
@@ -136,6 +184,7 @@ function buildGeneral() {
         { value: 4, label: '4' },
       ], draft.general.minGroupSize, (value) => { draft.general.minGroupSize = Number(value); }, 'settings.minGroupSize'), 'has-segmented'),
   ];
+  return rows;
 }
 
 function buildGrouping() {

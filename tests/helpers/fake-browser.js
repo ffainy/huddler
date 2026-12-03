@@ -2,11 +2,40 @@
  * Minimal in-memory stand-in for the parts of the WebExtension API Huddler uses.
  * Grouping rules: tabs keep their order; empty groups disappear on ungroup.
  */
+function createEvent() {
+  const listeners = [];
+  return {
+    addListener(fn) { listeners.push(fn); },
+    removeListener(fn) {
+      const at = listeners.indexOf(fn);
+      if (at !== -1) listeners.splice(at, 1);
+    },
+    fire(...args) { for (const fn of listeners.slice()) fn(...args); },
+    get size() { return listeners.length; },
+  };
+}
+
 export function createFakeBrowser(initial = {}) {
   let nextGroupId = 1;
   const tabs = (initial.tabs || []).map((tab, index) => ({ ...tab, index }));
   const groups = (initial.groups || []).map((group) => ({ ...group }));
+  const store = { ...(initial.storage || {}) };
   const calls = [];
+  const events = {
+    created: createEvent(),
+    updated: createEvent(),
+    moved: createEvent(),
+    attached: createEvent(),
+    detached: createEvent(),
+    activated: createEvent(),
+    windowRemoved: createEvent(),
+    storageChanged: createEvent(),
+    message: createEvent(),
+  };
+  function emit(name, ...args) {
+    if (!events[name]) throw new Error('unknown event ' + name);
+    events[name].fire(...args);
+  }
 
   function findTab(id) {
     const tab = tabs.find((t) => t.id === id);
@@ -62,24 +91,42 @@ export function createFakeBrowser(initial = {}) {
       },
     },
     storage: {
-      async get() {
-        return {};
+      local: {
+        async get(key) {
+          if (typeof key === 'string') return key in store ? { [key]: store[key] } : {};
+          return { ...store };
+        },
+        async set(values) {
+          const changes = {};
+          for (const [key, value] of Object.entries(values)) {
+            changes[key] = { oldValue: store[key], newValue: value };
+            store[key] = value;
+          }
+          events.storageChanged.fire(changes, 'local');
+        },
       },
-      async set() {},
+      onChanged: events.storageChanged,
     },
     runtime: {
       getManifest: () => ({ version: '0.1.0' }),
-      onMessage: { addListener() {} },
+      onMessage: events.message,
     },
     windows: {
       async getLastFocused() {
         return { id: 1 };
       },
-      onRemoved: { addListener() {} },
+      onRemoved: events.windowRemoved,
     },
   };
 
-  return { api, tabs, groups, calls };
+  api.tabs.onCreated = events.created;
+  api.tabs.onUpdated = events.updated;
+  api.tabs.onMoved = events.moved;
+  api.tabs.onAttached = events.attached;
+  api.tabs.onDetached = events.detached;
+  api.tabs.onActivated = events.activated;
+
+  return { api, tabs, groups, calls, store, events, emit };
 }
 
 export function tab(id, url, extra = {}) {

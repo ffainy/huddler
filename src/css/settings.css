@@ -418,6 +418,14 @@ input[type="range"]::-moz-range-thumb {
   opacity: 0.45;
 }
 
+.setting-row.is-disabled {
+  opacity: 0.45;
+}
+
+.setting-row.is-disabled .toggle .slider {
+  cursor: not-allowed;
+}
+
 .slider-row.is-disabled input[type="range"] {
   cursor: not-allowed;
 }

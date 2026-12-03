@@ -123,7 +123,28 @@
     "message": "Group automatically"
   },
   "settings.autoGroupHint": {
-    "message": "Coming in v0.2. For now huddling is one click in the popup."
+    "message": "Huddles new tabs in the background, a beat after you stop shuffling."
+  },
+  "settings.debounce": {
+    "message": "Settle delay"
+  },
+  "settings.debounceHint": {
+    "message": "How long to wait after a tab change before tidying up."
+  },
+  "settings.triggersHint": {
+    "message": "Which tab changes wake Huddler up."
+  },
+  "settings.triggerCreated": {
+    "message": "Opening a tab"
+  },
+  "settings.triggerUpdated": {
+    "message": "Navigating a tab"
+  },
+  "settings.triggerMoved": {
+    "message": "Moving a tab"
+  },
+  "settings.triggerActivated": {
+    "message": "Switching tabs"
   },
   "settings.includePinned": {
     "message": "Include pinned tabs"
@@ -135,7 +156,7 @@
     "message": "Smallest group"
   },
   "settings.minGroupSizeHint": {
-    "message": "A group is only created for this many tabs or more."
+    "message": "A new group needs at least this many tabs. Existing same-site groups can still take a single new tab."
   },
   "settings.normalization": {
     "message": "Group by"

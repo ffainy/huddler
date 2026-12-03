@@ -16,6 +16,32 @@ export function candidacy(tab, settings, quarantine, mode) {
   return null;
 }
 
+function groupKeyMap(strategy, tabs, membersByGroup, settings) {
+  const keys = new Map();
+  for (const [groupId, memberIds] of membersByGroup) {
+    const memberTabs = tabs.filter((t) => memberIds.has(t.id));
+    const buckets = strategy.buildBuckets(memberTabs, settings);
+    let bestKey = null;
+    let bestCount = 0;
+    for (const bucket of buckets) {
+      if (bucket.tabIds.length > bestCount) {
+        bestKey = bucket.key;
+        bestCount = bucket.tabIds.length;
+      }
+    }
+    if (bestKey !== null) keys.set(groupId, bestKey);
+  }
+  return keys;
+}
+
+function pickGroupByKey(key, groups, groupKeys, claimed) {
+  for (const group of groups) {
+    if (claimed.has(group.id)) continue;
+    if (groupKeys.get(group.id) === key) return group;
+  }
+  return null;
+}
+
 function pickGroupToReuse(bucket, groups, membersByGroup, claimed) {
   let best = null;
   let bestScore = 0;
@@ -30,16 +56,12 @@ function pickGroupToReuse(bucket, groups, membersByGroup, claimed) {
       bestScore = score;
     }
   }
-  if (best) {
-    return { groupId: best.id, title: best.title || bucket.title, color: best.color || bucket.color };
-  }
+  if (best) return best;
   const wanted = String(bucket.title || '').trim().toLowerCase();
   if (wanted) {
     for (const group of groups) {
       if (claimed.has(group.id)) continue;
-      if (String(group.title || '').trim().toLowerCase() === wanted) {
-        return { groupId: group.id, title: group.title, color: group.color };
-      }
+      if (String(group.title || '').trim().toLowerCase() === wanted) return group;
     }
   }
   return null;
@@ -68,25 +90,28 @@ export function plan({ windowId, tabs, groups, settings, mode = 'manual', quaran
 
   const strategy = getStrategy(settings.grouping.strategyId);
   const buckets = strategy.buildBuckets(candidates, settings);
+  const groupKeys = groupKeyMap(strategy, tabs, membersByGroup, settings);
   const claimed = new Set();
   const plans = [];
 
   for (const bucket of buckets) {
-    if (bucket.tabIds.length < settings.general.minGroupSize) {
+    const sameSiteGroup = pickGroupByKey(bucket.key, groups, groupKeys, claimed);
+    const tooFew = bucket.tabIds.length < settings.general.minGroupSize;
+    if (tooFew && !(mode === 'auto' && sameSiteGroup)) {
       skipped['too-few'] = (skipped['too-few'] || 0) + bucket.tabIds.length;
       continue;
     }
-    const reuse = pickGroupToReuse(bucket, groups, membersByGroup, claimed);
+    const reuse = sameSiteGroup || pickGroupToReuse(bucket, groups, membersByGroup, claimed);
     plans.push({
       key: bucket.key,
-      title: reuse ? reuse.title : bucket.title,
-      color: reuse ? reuse.color : bucket.color,
+      title: reuse && reuse.title ? reuse.title : bucket.title,
+      color: reuse && reuse.color ? reuse.color : bucket.color,
       collapsed: Boolean(bucket.collapsed),
       tabIds: bucket.tabIds.slice(),
-      targetGroupId: reuse ? reuse.groupId : -1,
+      targetGroupId: reuse ? reuse.id : -1,
       create: !reuse,
     });
-    if (reuse) claimed.add(reuse.groupId);
+    if (reuse) claimed.add(reuse.id);
   }
 
   const signature = plans

@@ -139,13 +139,19 @@
 容器 `max-width: 700px`（Glimpser 原值），内边 `24px 20px calc(action-bar + 28px)`；<520px 时内边收窄。sticky action bar 高 64，底部分隔线。
 
     ┌────────────────────────────────────────────────────────┐
-    │  ◈ Huddler settings  v0.1.0                            │  header
+    │  ◈ Huddler settings  v0.2.0                            │  header
     ├────────────────────────────────────────────────────────┤
     │  General   Grouping   Rules   Appearance   About       │  tabs（药丸）
     ├────────────────────────────────────────────────────────┤
     │  ┌──────────────────────────────────────────────────┐  │
     │  │  General                                         │  │
-    │  │  Group automatically                    [  ○ ]   │  │  disabled（v0.2）
+    │  │  Group automatically                    [  ○ ]   │  │
+    │  │  Settle delay                   ────●────   400 ms │  │  自动关闭时灰显
+    │  │  Which tab changes wake Huddler up.              │  │  说明行
+    │  │  Opening a tab                          [  ○ ]   │  │
+    │  │  Navigating a tab                       [  ○ ]   │  │
+    │  │  Moving a tab                           [  ○ ]   │  │
+    │  │  Switching tabs                         [  ○ ]   │  │
     │  │  Include pinned tabs                    [  ○ ]   │  │
     │  │  Smallest group              [ 2 | 3 | 4 ]       │  │
     │  └──────────────────────────────────────────────────┘  │
@@ -158,7 +164,7 @@
 
 五个 tab 的实际内容：
 
-1. **General** — Auto-group（灰显，提示 "Coming in v0.2"）、Include pinned tabs、Smallest group（2/3/4 分段）。
+1. **General** — Auto-group（开关）；Settle delay（200–1500ms 滑杆，显示 "400 ms"，自动关闭时灰显）；说明行 + 四个 trigger 开关（Opening / Navigating / Moving / Switching tabs，自动关闭时灰显并禁用）；Include pinned tabs；Smallest group（2/3/4 分段）。打开 Auto-group 后立即重渲染，让延迟与 trigger 解禁；保存后后台会立即整理一次当前窗口。
 2. **Grouping** — Normalization（hostname / registrableDomain）、Strip www、Color mode（deterministic / fixed）；fixed 时出现 9 色 swatch 行，点击改 `draft.grouping.fixedColor`。
 3. **Rules** — 排除主机名 chips（尾部 × 删除）+ 输入框 + Add；主机名正则校验，非法显示 `settings.invalidHost`；底部说明"一行一个 host，支持 *.example.com"；域名合组提示 v0.3。
 4. **Appearance** — Theme（System / Dark / Light，切换即 applyTheme 预览）、Language（Auto / English / 中文，切换即时重渲染）。
