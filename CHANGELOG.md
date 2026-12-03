@@ -10,12 +10,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.3.0] - 2026-12-03
 
 ### Added
-- grouping: add built-in browser pages rule
-- grouping: add domain groups and custom rules
-- settings: improve copy and add window scope
-- core: optionally dissolve single-tab groups
 - core: auto-group new tabs into same-site groups
+- core: choose focused-window or all-window auto-grouping (default focused window)
+- settings: optional auto-dissolve of single-tab groups (off by default)
+- rules: merge chosen domains into one named group, with exact-host and *.suffix matching
+- rules: custom cross-site rules matching hostnames, URL substrings and title keywords, with priority and JSON import/export
+- rules: built-in, disable-only browser-pages rule that collects about:/chrome:// tool pages into one group
+- settings: domain-group editor with reorder, enable/disable, optional color and duplicate warnings
+- settings: custom-rule editor with reorder, enable/disable, optional color and per-rule priority
 - ui: align popup and settings with Glimpser
+
+### Changed
+- core: skip hidden and split-view tabs
+- core: only join existing groups whose members all belong to the same site; mixed/manual groups are never pulled into
+- settings: clearer hints for every option, including the four auto triggers
+- settings: Zen note explains it is a Firefox-based browser and links the official site
+- settings: Chinese General is now “通用”, matching Glimpser
+- settings: a pinned/Zen Essentials warning and General/Grouping notes
 
 ### Fixed
 - core: keep manual and special tabs out of auto-grouping

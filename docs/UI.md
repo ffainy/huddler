@@ -139,7 +139,7 @@
 容器 `max-width: 700px`（Glimpser 原值），内边 `24px 20px calc(action-bar + 28px)`；<520px 时内边收窄。sticky action bar 高 64，底部分隔线。
 
     ┌────────────────────────────────────────────────────────┐
-    │  ◈ Huddler settings  v0.2.0                            │  header
+    │  ◈ Huddler settings  v0.3.0                            │  header
     ├────────────────────────────────────────────────────────┤
     │  General   Grouping   Rules   Appearance   About       │  tabs（药丸）
     ├────────────────────────────────────────────────────────┤
