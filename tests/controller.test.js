@@ -3,10 +3,11 @@ import { createController } from '../src/background/controller.js';
 import { normalizeSettings } from '../src/core/settings.js';
 import { createFakeBrowser, tab } from './helpers/fake-browser.js';
 
-function build(settings, tabs, groups = []) {
+function build(settings, tabs, groups = [], uiLanguage = '') {
   const fake = createFakeBrowser({
     tabs,
     groups,
+    uiLanguage,
     storage: { settings: normalizeSettings(settings) },
   });
   const controller = createController(fake.api);
@@ -14,7 +15,7 @@ function build(settings, tabs, groups = []) {
 }
 
 async function boot(options) {
-  const { fake, controller } = build(options.settings, options.tabs, options.groups);
+  const { fake, controller } = build(options.settings, options.tabs, options.groups, options.uiLanguage);
   await controller.load();
   controller.register();
   return { fake, controller };
@@ -93,6 +94,29 @@ describe('controller auto-grouping', () => {
     expect(groups[0].options.groupId).toBe(7);
     expect(groups[0].options.tabIds).toEqual([2]);
     expect(fake.calls.filter((call) => call.fn === 'update')).toHaveLength(0);
+  });
+
+  it('records the extension UI language', async () => {
+    const { controller } = await boot({ uiLanguage: 'zh-CN', tabs: [] });
+    expect(controller.getSettings().meta.uiLanguage).toBe('zh-CN');
+  });
+
+  it('runs once when the built-in browser pages rule is switched on', async () => {
+    const { fake, controller } = await boot({
+      settings: { general: { autoGroup: true, debounceMs: 200 }, rules: { browserPages: { enabled: false } } },
+      tabs: [tab(1, 'about:addons'), tab(2, 'chrome://settings')],
+    });
+    await controller.handleMessage({
+      type: 'save-settings',
+      settings: normalizeSettings({
+        general: { autoGroup: true, debounceMs: 200 },
+        rules: { browserPages: { enabled: true } },
+      }),
+    });
+    await tick(350);
+    const grouped = fake.calls.filter((call) => call.fn === 'group');
+    expect(grouped).toHaveLength(1);
+    expect(grouped[0].options.tabIds).toEqual([1, 2]);
   });
 
   it('runs once when auto-grouping is switched on in settings', async () => {

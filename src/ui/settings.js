@@ -354,6 +354,42 @@ function buildGrouping() {
   return rows;
 }
 
+function buildBuiltinRulesSection() {
+  if (!draft.rules.browserPages) draft.rules.browserPages = { enabled: true };
+  const rule = draft.rules.browserPages;
+  const section = h('div', 'rules-subsection');
+  section.append(h('h3', 'rules-heading', t('settings.builtinRules')));
+  section.append(h('p', 'rule-note', t('settings.builtinRulesHint')));
+
+  const card = h('div', 'cluster-card' + (rule.enabled === false ? ' is-disabled' : ''));
+  const swatch = h('span', 'cluster-swatch is-auto');
+  swatch.setAttribute('aria-hidden', 'true');
+  const main = h('div', 'cluster-card-main');
+  const titleRow = h('div', 'cluster-card-title-row');
+  titleRow.append(
+    h('span', 'cluster-card-title', t('settings.browserPages')),
+    h('span', 'cluster-badge', t('settings.builtinBadge')),
+  );
+  main.append(titleRow, h('span', 'cluster-card-domains', t('settings.browserPagesExamples')));
+  const actions = h('div', 'cluster-card-actions');
+  const enabled = h('input');
+  enabled.type = 'checkbox';
+  enabled.checked = rule.enabled !== false;
+  enabled.setAttribute('aria-label', t('settings.browserPagesToggle') + ': ' + t('settings.browserPages'));
+  enabled.title = t('settings.browserPagesToggle');
+  enabled.addEventListener('change', () => {
+    rule.enabled = enabled.checked;
+    renderContent();
+    markDirty();
+  });
+  actions.append(enabled);
+  card.append(swatch, main, actions);
+  const list = h('div', 'cluster-list');
+  list.append(card);
+  section.append(list, h('p', 'rule-note', t('settings.browserPagesExcluded')));
+  return section;
+}
+
 function buildCustomRulesSection() {
   const section = h('div', 'rules-subsection');
   const headingRow = h('div', 'rules-heading-row');
@@ -606,7 +642,7 @@ function buildCustomRulesSection() {
 
 function buildRules() {
   const wrap = h('div', 'rules-wrap');
-  wrap.append(buildCustomRulesSection());
+  wrap.append(buildBuiltinRulesSection(), buildCustomRulesSection());
   const editing = editingDomainGroupId
     ? draft.rules.domainGroups.find((group) => group.id === editingDomainGroupId)
     : null;

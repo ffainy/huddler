@@ -27,6 +27,7 @@
     │   │   ├── browser.js             # 跨浏览器 facade
     │   │   ├── domain.js
     │   │   ├── rules.js               # 自定义规则匹配
+    │   │   ├── internal.js            # 浏览器内部页白名单
     │   │   ├── color.js
     │   │   ├── debounce.js
     │   │   └── log.js

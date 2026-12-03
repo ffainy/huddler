@@ -29,10 +29,10 @@ describe('plan', () => {
     expect(result.plans[0].tabIds).toEqual([1, 2]);
   });
 
-  it('skips pinned, internal and excluded tabs', () => {
+  it('skips pinned, ungroupable and excluded tabs', () => {
     const tabs = [
       tab(1, 'https://a.example.com/', { pinned: true }),
-      tab(2, 'chrome://extensions'),
+      tab(2, 'file:///c:/secret'),
       tab(3, 'https://blocked.test/one'),
       tab(4, 'https://blocked.test/two'),
     ];
@@ -325,4 +325,83 @@ describe('plan', () => {
     expect(result.plans[0].create).toBe(false);
   });
 
+  it('groups browser internal pages into one built-in group', () => {
+    const tabs = [
+      tab(1, 'about:addons'),
+      tab(2, 'chrome://settings'),
+      tab(3, 'about:blank'),
+    ];
+    const result = plan({
+      windowId: 1,
+      tabs,
+      groups: [],
+      settings: settings({ meta: { uiLanguage: 'zh-CN' } }),
+    });
+    expect(result.plans).toHaveLength(1);
+    expect(result.plans[0].key).toBe('builtin:browser-pages');
+    expect(result.plans[0].title).toBe('浏览器页面');
+    expect(result.plans[0].tabIds).toEqual([1, 2]);
+    expect(result.skipped.ungroupable).toBe(1);
+  });
+
+  it('does not group internal pages when the built-in rule is disabled', () => {
+    const tabs = [tab(1, 'about:addons'), tab(2, 'chrome://settings')];
+    const result = plan({
+      windowId: 1,
+      tabs,
+      groups: [],
+      settings: settings({ rules: { browserPages: { enabled: false } } }),
+    });
+    expect(result.plans).toHaveLength(0);
+    expect(result.skipped.ungroupable).toBe(2);
+  });
+
+  it('lets an excluded url prefix keep internal pages out', () => {
+    const tabs = [tab(1, 'about:addons'), tab(2, 'about:preferences')];
+    const result = plan({
+      windowId: 1,
+      tabs,
+      groups: [],
+      settings: settings({ rules: { excludedUrlPrefixes: ['about:'] } }),
+    });
+    expect(result.plans).toHaveLength(0);
+    expect(result.skipped.excluded).toBe(2);
+  });
+
+  it('reuses an existing built-in browser pages group', () => {
+    const tabs = [
+      tab(1, 'about:addons', { groupId: 7 }),
+      tab(2, 'chrome://settings'),
+    ];
+    const groups = [{ id: 7, title: '浏览器页面', color: 'blue' }];
+    const result = plan({
+      windowId: 1,
+      tabs,
+      groups,
+      mode: 'auto',
+      settings: settings({ meta: { uiLanguage: 'zh-CN' } }),
+    });
+    expect(result.plans).toHaveLength(1);
+    expect(result.plans[0].targetGroupId).toBe(7);
+    expect(result.plans[0].create).toBe(false);
+    expect(result.plans[0].title).toBe('浏览器页面');
+    expect(result.plans[0].tabIds).toEqual([2]);
+  });
+
+  it('lets a custom rule override the built-in browser pages group', () => {
+    const tabs = [tab(1, 'about:addons'), tab(2, 'about:preferences')];
+    const result = plan({
+      windowId: 1,
+      tabs,
+      groups: [],
+      settings: settings({
+        rules: { custom: [{ id: 'r1', name: 'Browser tools', match: { urlPatterns: ['about:'] } }] },
+        meta: { uiLanguage: 'zh-CN' },
+      }),
+    });
+    expect(result.plans).toHaveLength(1);
+    expect(result.plans[0].key).toBe('rule:r1');
+    expect(result.plans[0].title).toBe('Browser tools');
+    expect(result.plans[0].tabIds).toEqual([1, 2]);
+  });
 });

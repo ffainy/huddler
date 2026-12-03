@@ -66,6 +66,7 @@
 | 适配 | `src/util/browser.js` | browser/chrome 统一、Promise 化、API 子集 | 集成测 |
 | 工具 | `src/util/{domain,color,debounce,log}.js` | 归一化 / 哈希配色 / 防抖 / 日志 | ✅ |
 | 工具 | `src/util/rules.js` | 自定义规则匹配（hosts / URL / title，优先级与 specificity 打分） | ✅ |
+| 工具 | `src/util/internal.js` | 浏览器内部页白名单（about:/chrome://）、本地化默认组名 | ✅ |
 | UI | `src/ui/*` | popup、设置页、i18n、图标；只读写设置与发消息 | 部分 |
 
 依赖方向严格单向：`ui → (message) → background → core/strategies → util`。
@@ -130,6 +131,7 @@
         "sortMode": "none"                      // 预留，v1 仅 none
       },
       "rules": {
+        "browserPages": { "enabled": true },   // 内置只读规则（v0.3）
         "excludedDomains": [],                  // 精确 hostname 或 *.suffix
         "excludedUrlPrefixes": [],
         "domainGroups": [                       // 跨域合组（v0.3 已实现）
@@ -143,7 +145,7 @@
         ]
       },
       "appearance": { "theme": "system", "language": "auto" },
-      "meta": { "installedAt": 0, "lastMigration": 1 }
+      "meta": { "installedAt": 0, "lastMigration": 1, "uiLanguage": "" }
     }
 
 设计取舍：
@@ -155,6 +157,7 @@
 - `domainGroups` 与 `custom` 都是**产品功能不是策略**：它们不新增 GroupingStrategy，只改变 domain 策略里 `key/title/color` 的生成方式。合组与自定义规则均已在 v0.3 实现，两者保持独立概念：合组管"域名归属"，规则管"内容意图"。
 - `domainGroups` 归一化会丢弃无 title/domains 的项，域名统一小写、去首尾点、去重；id 缺失时生成 `dg_<index>`，重复 id 加 `_2`、`_3`；color 不在 9 色内时置 null；`enabled` 缺省为 true。
 - `custom` 由 `normalizeCustomRules` 归一化：名称取 `name`（兼容旧字段 `title`），缺失名称或三个匹配字段全空时丢弃；hosts 小写、去首尾点、去重，urlPatterns/titleKeywords 去空格、去重；priority 取整并夹到 0–999，非法 color 置 null，`enabled !== false` 才保留；id 缺失生成 `rule_<index>`，重复 id 加后缀。
+- `rules.browserPages` 是内置只读规则，只暴露 `enabled`，默认 true；不放进 `custom` 数组，避免被编辑、删除或 JSON 导入覆盖。组名跟 `appearance.language` 走，`auto` 时用 controller 写入的 `meta.uiLanguage`，保证界面语言与组名一致。
 
 ## 5. 引擎流程
 
@@ -162,7 +165,7 @@
 
     function plan({ windowId, tabs, groups, settings, mode, quarantine }) {
       candidates = tabs.filter(t => candidacy(t, settings, quarantine) === null)
-      buckets = strategy.buildBuckets(candidates, settings)   // 内部：custom rule → domain group → domain
+      buckets = strategy.buildBuckets(candidates, settings)   // 内部：custom rule → browser pages → domain group → domain
       groupKeys = 每个既有组 → 仅当成员全属同一站点时给出 key（混合组不参与复用）
 
       plans = []
@@ -276,7 +279,7 @@ applier 不再查询浏览器：成员归属来自 planner 的同一份快照，
     stripWww(host)              → 去掉单个 "www."
     registrableDomain(host)     → 内置多段后缀表（co.uk / com.cn / com.au ... 共 16 条），
                                   否则取最后两段；非 PSL（见 ADR-006）
-    domainKey(url, settings)    → 归一化后的 key；以下直接判定不可分组：
+    domainKey(url, settings)    → 归一化后的 key；以下返回 undefined（由 candidacy 决定能否走内置内部页规则）：
                                   - 协议非 http/https
                                   - about: / chrome: / moz-extension: / file: / view-source:
                                   - hostname 为空
@@ -286,6 +289,16 @@ applier 不再查询浏览器：成员归属来自 planner 的同一份快照，
 - IP 字面量 → 自身（`192.168.1.4` 一个组）。
 - `localhost` 与 `*.localhost` → 统一 key `localhost`（按端口拆分推迟，见 DEFERRED）。
 - Punycode 原样保留小写（`xn--fiqs8s`），不做 Unicode 还原——避免同域两个 key。
+
+**浏览器内部页面（`src/util/internal.js`，v0.3 已实现）**
+
+    browserInternalPageKind(url)  → 'about' | 'chrome' | null
+    browserPagesTitle(settings)   → 本地化的默认组名
+
+- Firefox `about:` 取 pathname 去掉前导 `/`、转小写；Chrome `chrome://` 取 hostname、转小写。其它协议一律 null。
+- **只接受白名单**：about 排除 blank / newtab / home / privatebrowsing / welcome / reader / sessionrestore / restartrequired / tabcrashed / certerror / neterror / blocked / wrongurl；chrome 排除 newtab / new-tab-page / new-tab-page-third-party / welcome / print / print-preview / network-error / ssl / crashed / restart / shutdown / hang / kill / crash / dino。
+- 必须是受控白名单而不是“所有 about:/chrome:”：否则空白页、新标签页、错误页也会进组，且导航离开后组仍留着。`file:`、`moz-extension:`、`view-source:` 不在范围内。
+- 命中 → key = `BROWSER_PAGES_KEY`（`builtin:browser-pages`），title = `browserPagesTitle(settings)`，color 仍由确定性色生成。自定义规则先于内置规则；自定义规则显式命中内部页 URL 时，用 `rule:<id>` 覆盖内置 key。
 
 **合组匹配（`matchDomainGroup(host, settings)`，v0.3 已实现）**
 
@@ -329,11 +342,13 @@ applier 不再查询浏览器：成员归属来自 planner 的同一份快照，
 ### 6.3 候选过滤（`candidacy`）
 
     tab.id 有效 → 非 hidden → 非 split view（splitViewId !== -1）→ 非 pinned（除非 includePinned）→ 不在 quarantine（预留，当前恒空）
-    → 尚未在组内 → 有 http(s) hostname → 不在 excludedDomains（host 与 stripWww(host) 都查）
+    → 尚未在组内 → 有 http(s) hostname 或命中内部页白名单
+    → 不在 excludedDomains（仅 host 存在时查，host 与 stripWww(host) 都查）
     → 不匹配 excludedUrlPrefixes
 
 - tab.hidden：Firefox 的隐藏标签页（tabs.hide / 浏览器 UI 隐藏）不参与分组。
 - tab.splitViewId：Gecko 161 起提供；tabs.SPLIT_VIEW_ID_NONE 为 -1，非 -1 视为 split view，跳过。Chrome 无该字段时自然跳过此判断。
+- 内部页：只有 `about:` / `chrome:` 白名单页面能通过；`excludedDomains` 对它们不适用，`excludedUrlPrefixes` 仍可排除。
 - Zen Space 不是标准 hidden，仍是同一 window 内的 DOM 容器；扩展 API 无法可靠区分，当前不做过滤。
 
 ### 6.4 防抖与串行（`controller.js`）
@@ -466,6 +481,7 @@ Chrome 覆盖：`minimum_chrome_version: "116"`，`background.service_worker: "b
       reconcile.test.js
       domain.test.js
       rules.test.js               # AND/OR、优先级、specificity、归一化
+      internal.test.js            # 内部页白名单、本地化默认组名
       color.test.js
       settings.test.js
       cleanup.test.js
@@ -524,6 +540,9 @@ PSL 约 230KB，且需要更新机制；Huddler 的目标用户绝大多数访�
 因为同一类页面常来自多个域名/路径。规则命中后不回落合组/普通域名：否则"更具体的规则"会被更宽的合组悄悄覆盖，用户无法推理结果。
 代价是规则写得太宽会吸走同域其它页面，所以匹配字段与优先级都在编辑器里显式展示，并支持导入导出备份。
 
+**ADR-009 浏览器内部页面用内置只读规则，不让用户编辑或删除。**
+内部页不是普通站点，必须先过受控的 scheme 白名单；如果做成普通自定义规则，用户要自己维护 about:/chrome:// 列表，还容易把空白页、错误页一并收进来。做成内置项后默认对所有用户生效，只保留启用开关；不放进 `custom` 数组，避免被删除、改名或被导入的规则文件覆盖。自定义规则仍可显式匹配内部页 URL，并优先于内置规则。
+
 ## 15. 待实测清单（实现 M1 时逐条验证并回填）
 
 | # | 问题 | 影响 | 状态 |
@@ -541,5 +560,6 @@ PSL 约 230KB，且需要更新机制；Huddler 的目标用户绝大多数访�
 | 11 | module 型 background 在 Firefox 142 的实际行为 | 是否需要给 Firefox 单独加打包 | 已实测（2026-12-03）：加载、事件、分组正常，无需打包 |
 | 12 | 真人加载两家的 dist：popup/设置页首屏、图标、i18n | v0.1 可用性 | 已实测（2026-12-03）：Chrome 与 Firefox 加载通过，整理按钮生效 |
 | 13 | Zen Space 中非活动 space 的 tab 是否进入 tabs.query({windowId}) | Zen 自动分组边界 | 待实测（源码显示 Space 为 DOM 容器，非标准 hidden） |
+| 14 | Chrome/Firefox 是否允许 `tabs.group` 对 about:/chrome:// 内部页建组 | 内置规则的真实效果 | 待实测；若被拒绝，按组记录 ApplyReport.errors，其它组继续 |
 
 结论回填到 `capabilities()` 与本文档，不散落在代码注释里。

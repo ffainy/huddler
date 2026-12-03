@@ -1079,6 +1079,15 @@ body.is-dirty .save-state-dot {
   color: var(--text-muted);
 }
 
+.cluster-badge {
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--bg-primary);
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+}
+
 .cluster-card-domains {
   font-family: var(--gs-font-family-mono);
   font-size: var(--fs-small);

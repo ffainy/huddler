@@ -431,6 +431,27 @@
   "popup.countsOne": {
     "message": "{tabs} 个标签页 · {groups} 个分组"
   },
+  "settings.builtinRules": {
+    "message": "内置规则"
+  },
+  "settings.builtinRulesHint": {
+    "message": "Huddler 自带一条规则：把浏览器的设置、扩展、下载等内部页面收进同一个组。它默认开启，可以关掉，但不能删除或修改。"
+  },
+  "settings.builtinBadge": {
+    "message": "内置"
+  },
+  "settings.browserPages": {
+    "message": "浏览器页面"
+  },
+  "settings.browserPagesExamples": {
+    "message": "about:addons · about:preferences · chrome://settings · chrome://extensions"
+  },
+  "settings.browserPagesExcluded": {
+    "message": "空白页、新标签页、欢迎页、打印预览和错误页不会收进来。关闭后不再收新页面，已经建好的组保留。"
+  },
+  "settings.browserPagesToggle": {
+    "message": "启用浏览器页面分组"
+  },
   "settings.customRules": {
     "message": "自定义规则"
   },

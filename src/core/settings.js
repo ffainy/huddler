@@ -25,9 +25,15 @@ export const DEFAULT_SETTINGS = {
     collapseNewGroups: false,
     sortMode: 'none',
   },
-  rules: { excludedDomains: [], excludedUrlPrefixes: [], domainGroups: [], custom: [] },
+  rules: {
+    browserPages: { enabled: true },
+    excludedDomains: [],
+    excludedUrlPrefixes: [],
+    domainGroups: [],
+    custom: [],
+  },
   appearance: { theme: 'system', language: 'auto' },
-  meta: { installedAt: 0, lastMigration: 1 },
+  meta: { installedAt: 0, lastMigration: 1, uiLanguage: '' },
 };
 
 function isObject(value) {
@@ -153,6 +159,7 @@ export function normalizeSettings(stored) {
       sortMode: 'none',
     },
     rules: {
+      browserPages: { enabled: merged.rules.browserPages.enabled !== false },
       excludedDomains: stringArray(merged.rules.excludedDomains),
       excludedUrlPrefixes: stringArray(merged.rules.excludedUrlPrefixes),
       domainGroups: normalizeDomainGroups(merged.rules.domainGroups),
@@ -162,7 +169,10 @@ export function normalizeSettings(stored) {
       theme: ['system', 'dark', 'light'].includes(merged.appearance.theme) ? merged.appearance.theme : 'system',
       language: ['auto', 'en', 'zh_CN'].includes(merged.appearance.language) ? merged.appearance.language : 'auto',
     },
-    meta: { ...merged.meta },
+    meta: {
+      ...merged.meta,
+      uiLanguage: typeof merged.meta.uiLanguage === 'string' ? merged.meta.uiLanguage : '',
+    },
   };
   return s;
 }

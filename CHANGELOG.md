@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - core: auto-group new tabs into same-site groups
 - rules: merge chosen domains into one named group, with exact-host and *.suffix matching
 - rules: custom cross-site rules matching hostnames, URL substrings and title keywords, with priority and JSON import/export
+- rules: built-in, disable-only browser-pages rule that collects about:/chrome:// tool pages into one group
 - settings: domain-group editor with reorder, enable/disable, optional color and duplicate warnings
 - settings: custom-rule editor with reorder, enable/disable, optional color and per-rule priority
 - core: choose focused-window or all-window auto-grouping (default focused window)

@@ -19,10 +19,26 @@ export function createController(api) {
   const timers = new Map();
   let applying = false;
 
+  function resolveUiLanguage() {
+    try {
+      if (!api.i18n || typeof api.i18n.getUILanguage !== 'function') return '';
+      return String(api.i18n.getUILanguage() || '');
+    } catch {
+      return '';
+    }
+  }
+
+  function normalizeWithUiLanguage(value) {
+    const next = normalizeSettings(value);
+    const uiLanguage = resolveUiLanguage();
+    if (uiLanguage) next.meta.uiLanguage = uiLanguage;
+    return next;
+  }
+
   async function load() {
     const stored = await api.storage.local.get(SETTINGS_KEY);
     const raw = stored && stored[SETTINGS_KEY];
-    settings = normalizeSettings(raw);
+    settings = normalizeWithUiLanguage(raw);
     if (!raw) {
       settings.meta.installedAt = Date.now();
       await api.storage.local.set({ [SETTINGS_KEY]: settings });
@@ -154,11 +170,13 @@ export function createController(api) {
       if (area !== 'local' || !changes || !changes[SETTINGS_KEY]) return;
       const wasAuto = settings.general.autoGroup;
       const wasDissolve = settings.general.dissolveSingletons;
-      settings = normalizeSettings(changes[SETTINGS_KEY].newValue);
+      const wasBrowserPages = settings.rules.browserPages.enabled;
+      settings = normalizeWithUiLanguage(changes[SETTINGS_KEY].newValue);
       lastSignature.clear();
       log('settings updated');
       const becameDissolve = !wasDissolve && settings.general.dissolveSingletons && settings.general.autoGroup;
-      if ((!wasAuto && settings.general.autoGroup) || becameDissolve) {
+      const becameBrowserPages = !wasBrowserPages && settings.rules.browserPages.enabled && settings.general.autoGroup;
+      if ((!wasAuto && settings.general.autoGroup) || becameDissolve || becameBrowserPages) {
         currentWindowId().then((windowId) => {
           if (typeof windowId === 'number') schedule(windowId, 'auto', 300);
         });
@@ -215,10 +233,12 @@ export function createController(api) {
     if (type === 'save-settings') {
       const wasAuto = settings.general.autoGroup;
       const wasDissolve = settings.general.dissolveSingletons;
-      settings = normalizeSettings(message.settings);
+      const wasBrowserPages = settings.rules.browserPages.enabled;
+      settings = normalizeWithUiLanguage(message.settings);
       await api.storage.local.set({ [SETTINGS_KEY]: settings });
       const becameDissolve = !wasDissolve && settings.general.dissolveSingletons && settings.general.autoGroup;
-      if ((!wasAuto && settings.general.autoGroup) || becameDissolve) {
+      const becameBrowserPages = !wasBrowserPages && settings.rules.browserPages.enabled && settings.general.autoGroup;
+      if ((!wasAuto && settings.general.autoGroup) || becameDissolve || becameBrowserPages) {
         const windowId = await currentWindowId(message.windowId);
         if (typeof windowId === 'number') schedule(windowId, 'auto', 300);
       }

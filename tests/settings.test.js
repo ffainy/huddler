@@ -8,6 +8,7 @@ describe('normalizeSettings', () => {
     expect(settings.general.dissolveSingletons).toBe(false);
     expect(settings.grouping.strategyId).toBe('domain');
     expect(settings.rules.excludedDomains).toEqual([]);
+    expect(settings.rules.browserPages.enabled).toBe(true);
   });
 
   it('merges partial input without dropping siblings', () => {
@@ -34,6 +35,16 @@ describe('normalizeSettings', () => {
     const settings = normalizeSettings({ general: { includePinned: 'yes', dissolveSingletons: 'yes' } });
     expect(settings.general.includePinned).toBe(true);
     expect(settings.general.dissolveSingletons).toBe(true);
+  });
+
+  it('keeps the built-in browser pages rule unless it is explicitly disabled', () => {
+    expect(normalizeSettings({ rules: { browserPages: { enabled: false } } }).rules.browserPages.enabled).toBe(false);
+    expect(normalizeSettings({ rules: { browserPages: { enabled: 'yes' } } }).rules.browserPages.enabled).toBe(true);
+  });
+
+  it('records the extension UI language', () => {
+    expect(normalizeSettings({ meta: { uiLanguage: 'zh-CN' } }).meta.uiLanguage).toBe('zh-CN');
+    expect(normalizeSettings({ meta: { uiLanguage: 42 } }).meta.uiLanguage).toBe('');
   });
 
   it('keeps only the two supported tidy scopes', () => {

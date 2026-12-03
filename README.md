@@ -32,6 +32,7 @@ Huddler 的赌注是：**原生分组不缺界面，缺的是"自动维持"。**
 | 多窗口范围 | v0.2 | 默认只整理当前窗口；可切“所有窗口”，每个窗口各自整理，跨窗口不并组 |
 | 域名合组 | v0.3 · 已实现 | 把 github.com 和 *.gitlab.com 并进同一个"Work"组；支持启停、排序、颜色 |
 | 自定义规则 | v0.3 · 已实现 | 按主机名、URL 片段、标题关键词跨站点成组，支持优先级和 JSON 导入导出 |
+| 浏览器页面 | v0.3 · 已实现 | 内置规则：把 about:addons、chrome://settings 等内部工具页收进同一个组；可停用，不可删除 |
 | 相似度策略 | v0.4 | 实验性，默认关闭 |
 
 非目标：不关闭、不丢弃、不暂停标签页；不做侧边栏；不做云同步；不读页面 DOM。
@@ -70,7 +71,7 @@ src/
   background/                 # 入口与事件编排
   core/                       # 纯逻辑：planner / applier / settings / capability
   strategies/                 # 可插拔分组策略（domain / rules / 相似度）
-  util/                       # 域名归一化、颜色、debounce、API facade
+  util/                       # 域名归一化、内部页白名单、颜色、debounce、API facade
   ui/                         # popup、设置页、i18n、图标、主题读写
   css/                        # Glimpser token/组件 + 页面样式
   _locales/{en,zh_CN}/

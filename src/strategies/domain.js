@@ -1,5 +1,6 @@
 import { domainKey, hostnameFromUrl, matchDomainGroup } from '../util/domain.js';
 import { matchCustomRule } from '../util/rules.js';
+import { BROWSER_PAGES_KEY, browserInternalPageKind, browserPagesTitle } from '../util/internal.js';
 import { colorFor, normalizeColor } from '../util/color.js';
 
 export const domainStrategy = {
@@ -11,16 +12,20 @@ export const domainStrategy = {
     const colorHints = new Map();
     for (const tab of tabs) {
       const url = tab.url || tab.pendingUrl || '';
-      const key = domainKey(url, settings);
+      const host = hostnameFromUrl(url);
+      const internal = !host && settings.rules.browserPages && settings.rules.browserPages.enabled !== false
+        ? browserInternalPageKind(url)
+        : null;
+      const key = host ? domainKey(url, settings) : internal ? BROWSER_PAGES_KEY : undefined;
       if (!key) continue;
       const rule = matchCustomRule(tab, settings);
-      const cluster = rule ? null : matchDomainGroup(hostnameFromUrl(url), settings);
+      const cluster = rule || internal ? null : matchDomainGroup(host, settings);
       const bucketKey = rule ? 'rule:' + rule.id : cluster ? 'cluster:' + cluster.id : key;
       let bucket = buckets.get(bucketKey);
       if (!bucket) {
         bucket = {
           key: bucketKey,
-          title: rule ? rule.name : cluster ? cluster.title : key,
+          title: rule ? rule.name : cluster ? cluster.title : internal ? browserPagesTitle(settings) : key,
           tabIds: [],
           collapsed: Boolean(settings.grouping.collapseNewGroups),
         };

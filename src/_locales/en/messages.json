@@ -431,6 +431,27 @@
   "popup.countsOne": {
     "message": "{tabs} tabs · {groups} group"
   },
+  "settings.builtinRules": {
+    "message": "Built-in rule"
+  },
+  "settings.builtinRulesHint": {
+    "message": "Huddler ships one rule that collects browser settings, extensions, downloads and other internal pages into a single group. It is on by default and can be turned off, but cannot be deleted or edited."
+  },
+  "settings.builtinBadge": {
+    "message": "Built-in"
+  },
+  "settings.browserPages": {
+    "message": "Browser pages"
+  },
+  "settings.browserPagesExamples": {
+    "message": "about:addons · about:preferences · chrome://settings · chrome://extensions"
+  },
+  "settings.browserPagesExcluded": {
+    "message": "Blank, new-tab, welcome, print preview and error pages are left out. Turning it off stops collecting new pages; groups that already exist stay."
+  },
+  "settings.browserPagesToggle": {
+    "message": "Enable browser page grouping"
+  },
   "settings.customRules": {
     "message": "Custom rules"
   },

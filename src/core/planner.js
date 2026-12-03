@@ -1,4 +1,5 @@
 import { hostnameFromUrl, matchesExcludedDomain, matchesExcludedPrefix, stripWww } from '../util/domain.js';
+import { browserInternalPageKind } from '../util/internal.js';
 import { getStrategy } from '../strategies/registry.js';
 
 /** Why a tab is not a candidate, or null when it is. */
@@ -11,9 +12,14 @@ export function candidacy(tab, settings, quarantine, mode) {
   if (typeof tab.groupId === 'number' && tab.groupId !== -1) return 'already-grouped';
   const url = tab.url || tab.pendingUrl || '';
   const host = hostnameFromUrl(url);
-  if (!host) return 'ungroupable';
-  if (matchesExcludedDomain(host, settings.rules.excludedDomains)) return 'excluded';
-  if (matchesExcludedDomain(stripWww(host), settings.rules.excludedDomains)) return 'excluded';
+  const internal = !host && settings.rules.browserPages && settings.rules.browserPages.enabled !== false
+    ? browserInternalPageKind(url)
+    : null;
+  if (!host && !internal) return 'ungroupable';
+  if (host) {
+    if (matchesExcludedDomain(host, settings.rules.excludedDomains)) return 'excluded';
+    if (matchesExcludedDomain(stripWww(host), settings.rules.excludedDomains)) return 'excluded';
+  }
   if (matchesExcludedPrefix(url, settings.rules.excludedUrlPrefixes)) return 'excluded';
   return null;
 }

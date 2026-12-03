@@ -114,6 +114,11 @@ export function createFakeBrowser(initial = {}) {
       getManifest: () => ({ version: '0.1.0' }),
       onMessage: events.message,
     },
+    i18n: {
+      getUILanguage() {
+        return initial.uiLanguage || 'en-US';
+      },
+    },
     windows: {
       async getLastFocused() {
         return { id: focusedWindowId };
