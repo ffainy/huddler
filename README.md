@@ -2,13 +2,16 @@
 
 > Tabs, huddled. 让标签页自己抱团。
 
+[![Test](https://github.com/ffainy/huddler/actions/workflows/test.yml/badge.svg)](https://github.com/ffainy/huddler/actions/workflows/test.yml)
+
 Huddler 是一个用浏览器**原生标签组**（native tab groups）自动整理标签页的扩展。
 没有侧边栏，没有自建分组界面，不读网页内容，不发一条网络请求——
 它只做一件事：把该在一起的标签页，放进浏览器自己的组里。
 
-- 状态：**设计阶段**（v0.1 尚未发布）
+- 状态：**v0.1 已实现**（Chrome / Firefox 本地加载验证通过，尚未上架商店）
 - 浏览器：Firefox 142+ / Chrome 116+
 - 许可：GPL-3.0-only
+- 仓库：[github.com/ffainy/huddler](https://github.com/ffainy/huddler)
 
 ## 为什么
 

@@ -441,7 +441,7 @@ Chrome 覆盖：`minimum_chrome_version: "116"`，`background.service_worker: "b
 而 Huddler 的核心算法必须在 vitest 里直接 `import`，ESM 让测试与发布读的是同一份源码。
 方案：ESM 源码 + 复制式构建（复制白名单目录、合并 manifest、注入版本、打 zip），其余（changelog、release）沿 Glimpser 形态。
 代价：service worker 冷启动要多解析几个模块；收益：零打包依赖、dist 与 src 结构一致、断点调试即源码。
-若 Firefox 142 实测 module 型 background 有坑，再单独给 Firefox 目标加回 esbuild（可逆）。
+Firefox 142 已实测 module 型 background 正常（2026-12-03），无需打包；若日后出问题仍可给 Firefox 目标单独加回 esbuild（可逆）。
 
 **ADR-002 语言用现代 JS + JSDoc，不用 TypeScript。**
 与 Glimpser 保持一致；类型只写在接口与数据结构上，不写满业务函数，不引入编译期语法。
@@ -474,7 +474,7 @@ PSL 约 230KB，且需要更新机制；Huddler 的目标用户绝大多数访�
 | 8 | 组数量/成员数量上限 | 大窗口降级策略 | 待实测 |
 | 9 | SW 冷启动后顶层 listener 的触发时序 | 防抖与初始化 | 待实测 |
 | 10 | Chrome `tabGroups.onMoved` 与 `tabs.onMoved` 的触发顺序 | 抑制窗口 | 待实测 |
-| 11 | module 型 background 在 Firefox 142 的实际行为 | 是否需要给 Firefox 单独加打包 | 待实测 |
-| 12 | 真人加载两家的 dist：popup/设置页首屏、图标、i18n | v0.1 可用性 | 待实测 |
+| 11 | module 型 background 在 Firefox 142 的实际行为 | 是否需要给 Firefox 单独加打包 | 已实测（2026-12-03）：加载、事件、分组正常，无需打包 |
+| 12 | 真人加载两家的 dist：popup/设置页首屏、图标、i18n | v0.1 可用性 | 已实测（2026-12-03）：Chrome 与 Firefox 加载通过，整理按钮生效 |
 
 结论回填到 `capabilities()` 与本文档，不散落在代码注释里。
