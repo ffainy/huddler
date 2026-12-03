@@ -1,3 +1,5 @@
+import { GROUP_COLORS } from '../util/color.js';
+
 /**
  * Settings schema v1. Pure: no storage access here (see background/controller.js).
  */
@@ -56,6 +58,71 @@ function stringArray(value) {
   return Array.isArray(value) ? value.filter((v) => typeof v === 'string' && v.trim()).map((v) => v.trim()) : [];
 }
 
+function normalizeDomainEntry(value) {
+  return String(value || '').trim().toLowerCase().replace(/^\.+/, '').replace(/\.+$/, '');
+}
+
+function normalizeDomainGroups(value) {
+  if (!Array.isArray(value)) return [];
+  const out = [];
+  const seen = new Set();
+  for (let index = 0; index < value.length; index += 1) {
+    const raw = value[index];
+    if (!isObject(raw)) continue;
+    const title = typeof raw.title === 'string' ? raw.title.trim() : '';
+    const domains = [...new Set(stringArray(raw.domains).map(normalizeDomainEntry).filter(Boolean))];
+    if (!title || domains.length === 0) continue;
+    const base = typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : 'dg_' + index;
+    let id = base;
+    let suffix = 2;
+    while (seen.has(id)) {
+      id = base + '_' + suffix;
+      suffix += 1;
+    }
+    seen.add(id);
+    const color = typeof raw.color === 'string' && GROUP_COLORS.includes(raw.color) ? raw.color : null;
+    out.push({ id, title, domains, color, enabled: raw.enabled !== false });
+  }
+  return out;
+}
+
+function normalizeCustomRules(value) {
+  if (!Array.isArray(value)) return [];
+  const out = [];
+  const seen = new Set();
+  for (let index = 0; index < value.length; index += 1) {
+    const raw = value[index];
+    if (!isObject(raw)) continue;
+    const name = typeof raw.name === 'string' ? raw.name.trim() : (typeof raw.title === 'string' ? raw.title.trim() : '');
+    if (!name) continue;
+    const match = isObject(raw.match) ? raw.match : {};
+    const hosts = [...new Set(stringArray(match.hosts).map(normalizeDomainEntry).filter(Boolean))];
+    const urlPatterns = [...new Set(stringArray(match.urlPatterns))];
+    const titleKeywords = [...new Set(stringArray(match.titleKeywords))];
+    if (hosts.length === 0 && urlPatterns.length === 0 && titleKeywords.length === 0) continue;
+    const base = typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : 'rule_' + index;
+    let id = base;
+    let suffix = 2;
+    while (seen.has(id)) {
+      id = base + '_' + suffix;
+      suffix += 1;
+    }
+    seen.add(id);
+    const color = typeof raw.color === 'string' && GROUP_COLORS.includes(raw.color) ? raw.color : null;
+    out.push({
+      id,
+      name,
+      priority: Math.round(clamp(raw.priority, 0, 999, 0)),
+      color,
+      enabled: raw.enabled !== false,
+      match: { hosts, urlPatterns, titleKeywords },
+    });
+  }
+  return out;
+}
+
+export { normalizeCustomRules };
+
 /** Merge stored settings over defaults and sanitise every field. */
 export function normalizeSettings(stored) {
   const merged = mergeKnown(DEFAULT_SETTINGS, isObject(stored) ? stored : {});
@@ -88,8 +155,8 @@ export function normalizeSettings(stored) {
     rules: {
       excludedDomains: stringArray(merged.rules.excludedDomains),
       excludedUrlPrefixes: stringArray(merged.rules.excludedUrlPrefixes),
-      domainGroups: Array.isArray(merged.rules.domainGroups) ? merged.rules.domainGroups : [],
-      custom: Array.isArray(merged.rules.custom) ? merged.rules.custom : [],
+      domainGroups: normalizeDomainGroups(merged.rules.domainGroups),
+      custom: normalizeCustomRules(merged.rules.custom),
     },
     appearance: {
       theme: ['system', 'dark', 'light'].includes(merged.appearance.theme) ? merged.appearance.theme : 'system',

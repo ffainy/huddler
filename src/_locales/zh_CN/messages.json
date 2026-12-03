@@ -308,8 +308,71 @@
   "settings.invalidHost": {
     "message": "这看起来不像一个域名，请检查一下。"
   },
-  "settings.rulesSoon": {
-    "message": "把多个不同网站放进同一个分组的功能，计划在 v0.3 推出。"
+  "settings.domainGroups": {
+    "message": "域名合组"
+  },
+  "settings.domainGroupsHint": {
+    "message": "把不同的网站放进同一个命名分组，例如 github.com 和 *.gitlab.com 都叫「Work」。支持完整域名和 *. 子域名通配。只对新建分组生效；已经分好的标签页不会被搬动。"
+  },
+  "settings.addDomainGroup": {
+    "message": "新建分组"
+  },
+  "settings.editDomainGroup": {
+    "message": "编辑分组"
+  },
+  "settings.groupName": {
+    "message": "分组名称"
+  },
+  "settings.groupNamePlaceholder": {
+    "message": "例如 Work"
+  },
+  "settings.groupDomains": {
+    "message": "包含哪些网站"
+  },
+  "settings.groupDomainsPlaceholder": {
+    "message": "github.com, *.gitlab.com"
+  },
+  "settings.groupColor": {
+    "message": "分组颜色"
+  },
+  "settings.groupColorAuto": {
+    "message": "自动配色"
+  },
+  "settings.addGroup": {
+    "message": "添加分组"
+  },
+  "settings.saveGroup": {
+    "message": "保存分组"
+  },
+  "settings.cancel": {
+    "message": "取消"
+  },
+  "settings.edit": {
+    "message": "编辑"
+  },
+  "settings.groupEmpty": {
+    "message": "还没有域名分组。想让不同网站共用一个分组时，在这里新建一个。"
+  },
+  "settings.invalidGroupName": {
+    "message": "先给这个分组起个名字。"
+  },
+  "settings.invalidGroupDomains": {
+    "message": "至少写一个有效域名，例如 github.com 或 *.gitlab.com。"
+  },
+  "settings.duplicateGroupName": {
+    "message": "已经有同名分组了，换一个名字吧。"
+  },
+  "settings.duplicateDomainWarning": {
+    "message": "这个域名也出现在「{name}」里。两个分组都启用时，按列表顺序先到先得。"
+  },
+  "settings.groupEnabled": {
+    "message": "启用这个分组"
+  },
+  "settings.moveUp": {
+    "message": "上移"
+  },
+  "settings.moveDown": {
+    "message": "下移"
   },
   "settings.version": {
     "message": "版本"
@@ -367,5 +430,71 @@
   },
   "popup.countsOne": {
     "message": "{tabs} 个标签页 · {groups} 个分组"
+  },
+  "settings.customRules": {
+    "message": "自定义规则"
+  },
+  "settings.customRulesHint": {
+    "message": "按站点、网址片段或标题关键词匹配标签页，把它们收进同一个组。填写的每一栏都必须匹配。自定义规则先于域名合组生效。"
+  },
+  "settings.ruleEmpty": {
+    "message": "还没有自定义规则。如果某个站点或某类标题总该进同一个组，就加一条。"
+  },
+  "settings.rulePriority": {
+    "message": "优先级"
+  },
+  "settings.rulePriorityHint": {
+    "message": "多条规则同时匹配时，数字大的优先。不在意就填 0。"
+  },
+  "settings.ruleHosts": {
+    "message": "站点"
+  },
+  "settings.ruleUrls": {
+    "message": "网址包含"
+  },
+  "settings.ruleUrlsPlaceholder": {
+    "message": "/pull/, /issues/"
+  },
+  "settings.ruleTitles": {
+    "message": "标题包含"
+  },
+  "settings.ruleTitlesPlaceholder": {
+    "message": "评审, pull request"
+  },
+  "settings.ruleMatchHint": {
+    "message": "只有填写的每一栏都匹配，规则才生效；留空的栏不参与匹配。"
+  },
+  "settings.addRule": {
+    "message": "添加规则"
+  },
+  "settings.editRule": {
+    "message": "编辑规则"
+  },
+  "settings.saveRule": {
+    "message": "保存规则"
+  },
+  "settings.ruleEmptyName": {
+    "message": "给这条规则起个名字。"
+  },
+  "settings.ruleEmptyMatch": {
+    "message": "站点、网址包含、标题包含至少要填一项。"
+  },
+  "settings.duplicateRuleName": {
+    "message": "已经有同名规则了，换一个名字。"
+  },
+  "settings.ruleEnabled": {
+    "message": "启用此规则"
+  },
+  "settings.importRules": {
+    "message": "导入"
+  },
+  "settings.exportRules": {
+    "message": "导出"
+  },
+  "settings.rulesImported": {
+    "message": "规则已导入。"
+  },
+  "settings.rulesImportError": {
+    "message": "这个文件不是有效的规则 JSON。"
   }
 }

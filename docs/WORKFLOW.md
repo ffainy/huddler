@@ -18,14 +18,15 @@
     │   │   ├── applier.js
     │   │   ├── reconcile.js
     │   │   ├── settings.js
-    │   │   └── capability.js
+    │   │   ├── capability.js
+    │   │   └── cleanup.js
     │   ├── strategies/
     │   │   ├── registry.js
-    │   │   ├── domain.js
-    │   │   └── rules.js               # v0.3 占位
+    │   │   └── domain.js
     │   ├── util/
     │   │   ├── browser.js             # 跨浏览器 facade
     │   │   ├── domain.js
+    │   │   ├── rules.js               # 自定义规则匹配
     │   │   ├── color.js
     │   │   ├── debounce.js
     │   │   └── log.js

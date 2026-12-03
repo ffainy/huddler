@@ -3,6 +3,7 @@ import {
   domainKey,
   hostnameFromUrl,
   isIpLiteral,
+  matchDomainGroup,
   matchesExcludedDomain,
   registrableDomain,
   stripWww,
@@ -67,5 +68,83 @@ describe('matchesExcludedDomain', () => {
     expect(matchesExcludedDomain('mail.google.com', ['*.google.com'])).toBe(true);
     expect(matchesExcludedDomain('google.com', ['*.google.com'])).toBe(false);
     expect(matchesExcludedDomain('example.com', ['google.com'])).toBe(false);
+  });
+});
+
+describe('matchDomainGroup', () => {
+  const settings = normalizeSettings({
+    rules: {
+      domainGroups: [
+        { id: 'work', title: 'Work', domains: ['github.com', 'gitlab.com', '*.gitlab.com'], color: 'purple' },
+        { id: 'docs', title: 'Docs', domains: ['docs.example.com'], color: 'green' },
+        { id: 'wide', title: 'Wide', domains: ['*.example.com'], color: 'blue' },
+        { id: 'off', title: 'Off', domains: ['off.test'], enabled: false },
+      ],
+    },
+  });
+
+  it('matches exact hosts and wildcard subdomains', () => {
+    expect(matchDomainGroup('github.com', settings)?.title).toBe('Work');
+    expect(matchDomainGroup('code.gitlab.com', settings)?.title).toBe('Work');
+    expect(matchDomainGroup('mail.google.com', settings)).toBeNull();
+  });
+
+  it('prefers an exact entry over a broader wildcard', () => {
+    expect(matchDomainGroup('docs.example.com', settings)?.title).toBe('Docs');
+    expect(matchDomainGroup('blog.example.com', settings)?.title).toBe('Wide');
+  });
+
+  it('does not let a wildcard match the bare suffix', () => {
+    expect(matchDomainGroup('example.com', settings)).toBeNull();
+  });
+
+  it('picks the longest wildcard suffix', () => {
+    const deep = normalizeSettings({
+      rules: {
+        domainGroups: [
+          { id: 'wide', title: 'Wide', domains: ['*.example.com'] },
+          { id: 'deep', title: 'Deep', domains: ['*.sub.example.com'] },
+        ],
+      },
+    });
+    expect(matchDomainGroup('a.sub.example.com', deep)?.title).toBe('Deep');
+  });
+
+  it('follows rule order for equal wildcards and ignores disabled rules', () => {
+    const ordered = normalizeSettings({
+      rules: {
+        domainGroups: [
+          { id: 'first', title: 'First', domains: ['*.example.com'] },
+          { id: 'second', title: 'Second', domains: ['*.example.com'] },
+        ],
+      },
+    });
+    expect(matchDomainGroup('a.example.com', ordered)?.title).toBe('First');
+    expect(matchDomainGroup('off.test', settings)).toBeNull();
+  });
+
+  it('folds www according to the stripWww setting', () => {
+    const strip = normalizeSettings({
+      grouping: { stripWww: true },
+      rules: { domainGroups: [{ id: 'example', title: 'Example', domains: ['www.example.com'] }] },
+    });
+    const keep = normalizeSettings({
+      grouping: { stripWww: false },
+      rules: { domainGroups: [{ id: 'example', title: 'Example', domains: ['www.example.com'] }] },
+    });
+    expect(matchDomainGroup('www.example.com', strip)?.title).toBe('Example');
+    expect(matchDomainGroup('example.com', strip)?.title).toBe('Example');
+    expect(matchDomainGroup('www.example.com', keep)?.title).toBe('Example');
+    expect(matchDomainGroup('example.com', keep)).toBeNull();
+  });
+
+  it('lets a wildcard cover www when stripWww folds it', () => {
+    const strip = normalizeSettings({
+      grouping: { stripWww: true },
+      rules: { domainGroups: [{ id: 'wild', title: 'Wild', domains: ['*.example.com'] }] },
+    });
+    expect(matchDomainGroup('www.example.com', strip)?.title).toBe('Wild');
+    expect(matchDomainGroup('docs.example.com', strip)?.title).toBe('Wild');
+    expect(matchDomainGroup('example.com', strip)).toBeNull();
   });
 });

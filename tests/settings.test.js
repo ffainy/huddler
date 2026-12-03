@@ -41,4 +41,34 @@ describe('normalizeSettings', () => {
     expect(normalizeSettings({ general: { scope: 'all' } }).general.scope).toBe('all');
     expect(normalizeSettings({ general: { scope: 'everywhere' } }).general.scope).toBe('window');
   });
+
+  it('sanitises domain groups and gives duplicate ids a suffix', () => {
+    const settings = normalizeSettings({
+      rules: {
+        domainGroups: [
+          { id: 'work', title: ' Work ', domains: ['github.com', ' *.gitlab.com ', '.EXAMPLE.com.', 'github.com'], color: 'purple' },
+          { id: 'work', title: 'Second', domains: ['example.org'] },
+          { title: 'No domains', domains: [] },
+          { id: 'disabled', title: 'Off', domains: ['off.test'], enabled: false, color: 'neon' },
+          'junk',
+        ],
+      },
+    });
+    expect(settings.rules.domainGroups).toHaveLength(3);
+    expect(settings.rules.domainGroups[0]).toEqual({
+      id: 'work',
+      title: 'Work',
+      domains: ['github.com', '*.gitlab.com', 'example.com'],
+      color: 'purple',
+      enabled: true,
+    });
+    expect(settings.rules.domainGroups[1]).toMatchObject({ id: 'work_2', title: 'Second', domains: ['example.org'] });
+    expect(settings.rules.domainGroups[2]).toEqual({
+      id: 'disabled',
+      title: 'Off',
+      domains: ['off.test'],
+      color: null,
+      enabled: false,
+    });
+  });
 });

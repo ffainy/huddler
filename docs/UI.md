@@ -18,7 +18,7 @@
 
 - popup 从"一堆开关"改成**状态卡 + 单一主行动**：看一眼，点一下。
 - popup 只留 3 个交互项：Huddle now / Preview / Don't group this site；其余进设置页。
-- 设置页五个 tab（General / Grouping / Rules / Appearance / About），Rules 目前只有排除列表，域名合组 v0.3 才出现。
+- 设置页五个 tab（General / Grouping / Rules / Appearance / About），Rules 含自定义规则、域名合组编辑器和排除列表。
 
 ## 2. 主题与 token
 
@@ -168,7 +168,7 @@
 
 1. **General / 通用** — 顶部 section-note 说明“只搬未分组 tab”；Auto-group（开关）；Where to tidy（Current window / All windows 分段，默认当前窗口；自动关闭时灰显；只影响自动触发，手动 Huddle 不受限）；Settle delay（200–1500ms 滑杆，显示 "400 ms"，自动关闭时灰显）；说明行 + 四个 trigger 开关（Opening / Navigating / Moving / Switching tabs，每个都有一句 hint 解释什么时候会动手；自动关闭时灰显并禁用）；Include pinned tabs；Minimum group size（2/3/4 分段）；Dissolve single-tab groups（默认关，自动关闭或浏览器不支持 `tabs.ungroup` 时灰显；开启后自动整理后解散只剩一个标签页的组，手动组也适用）；Zen note 说明 Zen 是 Firefox 二次开发、Space 没有统一标准接口、Essentials 算固定标签页，并链接 zen-browser.app；打开 Include pinned 后立即重渲染，并显示 warning 块（固定标签页 / Zen Essentials 可能被拉进分组）。打开 Auto-group 后立即重渲染，让整理范围、延迟、trigger 和单例解散解禁；保存后后台会立即整理一次当前窗口。
 2. **Grouping** — 顶部 section-note 说明“只影响新建组，已有组外观不变”；Normalization（hostname / registrableDomain）、Strip www、Color mode（deterministic / fixed）；fixed 时出现 9 色 swatch 行（带 colorHint），点击改 `draft.grouping.fixedColor`。
-3. **Rules** — 排除主机名 chips（尾部 × 删除）+ 输入框 + Add；主机名正则校验，非法显示 `settings.invalidHost`；底部说明"输入 host 后点 Add，支持 *.example.com"；域名合组提示 v0.3。
+3. **Rules** — 三段。**自定义规则**：顶部标题行带 Import / Export；每条规则一张卡片（颜色点、名称、优先级徽标、匹配摘要、启用勾选、↑/↓、编辑、移除），下方行内编辑器填写名称、优先级（0–999）、主机名、URL 片段、标题关键词、颜色（Auto/9 色）和保存/取消；名称必填且不可重名，至少填一个匹配字段，非法主机名会报错。导入接受规则数组或 `{ rules: [...] }`，统一走 `normalizeCustomRules`；导出为 `huddler-rules.json`。**域名合组**：顶部说明只影响新建组；每组一张卡片（颜色点、名称、域名列表、启用勾选、↑/↓ 排序、编辑、移除；停用时整卡灰显），下方为行内编辑器（名称、域名列表、颜色 Auto/9 色、取消、保存），标题或域名非法、重名、无效域名会显示对应错误，重复域名给出"先到先得"警告但不阻塞保存。**不参与分组的网站**：排除主机名 chips（尾部 × 删除）+ 输入框 + Add；主机名正则校验，非法显示 `settings.invalidHost`；底部说明"输入 host 后点 Add，支持 *.example.com"。
 4. **Appearance** — Theme（System / Dark / Light，切换即 applyTheme 预览）、Language（Auto / English / 中文，切换即时重渲染）。
 5. **About** — brandMark 54 + 简介；Version、Create groups / Ungroup tabs / Read groups / Update group appearance（能力探测 Yes/No）、Privacy、Source and issues（pill 链接到 github.com/ffainy/huddler）。
 
@@ -183,7 +183,7 @@
 
 ## 8. 文案与 i18n
 
-- messages 在 `src/_locales/{en,zh_CN}/messages.json`，共 123 键；`ui/i18n.js` 运行时 `fetch` 后扁平化，支持 `{name}` 替换；语言偏好 `auto | en | zh_CN`。
+- messages 在 `src/_locales/{en,zh_CN}/messages.json`，共 166 键；`ui/i18n.js` 运行时 `fetch` 后扁平化，支持 `{name}` 替换；语言偏好 `auto | en | zh_CN`。
 - key 用表面/分区/条目三段式：`popup.readyTitle`、`popup.countsOne`、`settings.capGroup`、`settings.colorGrey`。
 - 两语言键集合必须一致（`i18n.test.js`）；Huddler 自己替换占位符，不走 `chrome.i18n`，因此 messages 无需 placeholders 映射。
 - 中文里 General 统一译作“通用”（与 Glimpser 的 `tabGeneral` 一致）；系列内术语不各写各的。

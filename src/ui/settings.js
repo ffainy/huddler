@@ -3,6 +3,7 @@ import { initI18n, t, applyStatic } from './i18n.js';
 import { icon, applyIcons } from './icons.js';
 import { readSettings, writeSettings, applyTheme, watchSystemTheme } from './appearance.js';
 import { detectCapabilities } from '../core/capability.js';
+import { normalizeCustomRules } from '../core/settings.js';
 
 const TAB_META = [
   { id: 'general', key: 'settings.general', icon: 'sliders' },
@@ -18,8 +19,104 @@ let saved = null;
 let draft = null;
 let activeTab = 'general';
 let busy = false;
+let editingDomainGroupId = null;
+let editingCustomRuleId = null;
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
+const DOMAIN_PATTERN = /^(\*\.)?([a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9-]{2,}$/;
+const IPV4_PATTERN = /^(\d{1,3}\.){3}\d{1,3}$/;
+
+function newDomainGroupId() {
+  if (globalThis.crypto && typeof globalThis.crypto.randomUUID === 'function') {
+    return 'dg_' + globalThis.crypto.randomUUID();
+  }
+  return 'dg_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+function normalizeDomainInput(raw) {
+  let value = String(raw || '').trim().toLowerCase();
+  value = value.replace(/^https?:\/\//, '').split('/')[0];
+  return value.replace(/^\.+/, '').replace(/\.+$/, '');
+}
+
+function parseDomainList(raw) {
+  return [...new Set(String(raw || '').split(/[\s,，]+/).map(normalizeDomainInput).filter(Boolean))];
+}
+
+function isValidDomainEntry(entry) {
+  if (entry === 'localhost') return true;
+  if (entry.startsWith('*.')) return DOMAIN_PATTERN.test(entry) && entry.length > 2;
+  return DOMAIN_PATTERN.test(entry) || IPV4_PATTERN.test(entry);
+}
+
+function duplicateDomainName(domains, editingId) {
+  for (const domain of domains) {
+    const other = draft.rules.domainGroups.find((group) => group.id !== editingId && group.domains.includes(domain));
+    if (other) return other.title;
+  }
+  return null;
+}
+
+function newCustomRuleId() {
+  if (globalThis.crypto && typeof globalThis.crypto.randomUUID === 'function') {
+    return 'rule_' + globalThis.crypto.randomUUID();
+  }
+  return 'rule_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+function parseTextList(raw, separator) {
+  return [...new Set(String(raw || '').split(separator).map((entry) => entry.trim()).filter(Boolean))];
+}
+
+function parsePatternList(raw) {
+  return parseTextList(raw, /[\n,，]+/);
+}
+
+function parseKeywordList(raw) {
+  const out = [];
+  const seen = new Set();
+  for (const entry of parseTextList(raw, /[\n,，]+/)) {
+    const key = entry.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(entry);
+  }
+  return out;
+}
+
+function duplicateRuleName(name, editingId) {
+  return draft.rules.custom.some(
+    (rule) => rule.id !== editingId && rule.name.toLowerCase() === name.toLowerCase(),
+  );
+}
+
+function moveCustomRule(index, delta) {
+  const rules = draft.rules.custom;
+  const target = index + delta;
+  if (target < 0 || target >= rules.length) return;
+  const [rule] = rules.splice(index, 1);
+  rules.splice(target, 0, rule);
+  renderContent();
+  markDirty();
+}
+
+function ruleSummary(rule) {
+  const parts = [];
+  if (rule.match.hosts.length) parts.push(rule.match.hosts.join(' · '));
+  if (rule.match.urlPatterns.length) parts.push(rule.match.urlPatterns.join(' · '));
+  if (rule.match.titleKeywords.length) parts.push(rule.match.titleKeywords.map((value) => '"' + value + '"').join(' · '));
+  return parts.join('  ·  ');
+}
+
+function moveDomainGroup(index, delta) {
+  const groups = draft.rules.domainGroups;
+  const target = index + delta;
+  if (target < 0 || target >= groups.length) return;
+  const [group] = groups.splice(index, 1);
+  groups.splice(target, 0, group);
+  renderContent();
+  markDirty();
+}
 
 function h(tag, className, text) {
   const node = document.createElement(tag);
@@ -257,8 +354,434 @@ function buildGrouping() {
   return rows;
 }
 
+function buildCustomRulesSection() {
+  const section = h('div', 'rules-subsection');
+  const headingRow = h('div', 'rules-heading-row');
+  headingRow.append(h('h3', 'rules-heading', t('settings.customRules')));
+
+  const tools = h('div', 'rules-tools');
+  const exportRules = h('button', 'btn btn-xs btn-secondary', t('settings.exportRules'));
+  exportRules.type = 'button';
+  exportRules.addEventListener('click', () => {
+    const payload = JSON.stringify({ version: 1, rules: draft.rules.custom }, null, 2);
+    const link = h('a');
+    link.href = URL.createObjectURL(new Blob([payload], { type: 'application/json' }));
+    link.download = 'huddler-rules.json';
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  });
+  const importRules = h('button', 'btn btn-xs btn-secondary', t('settings.importRules'));
+  importRules.type = 'button';
+  importRules.addEventListener('click', () => {
+    const picker = h('input');
+    picker.type = 'file';
+    picker.accept = 'application/json,.json';
+    picker.hidden = true;
+    picker.addEventListener('change', async () => {
+      const file = picker.files && picker.files[0];
+      picker.remove();
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        const raw = Array.isArray(parsed) ? parsed : parsed && Array.isArray(parsed.rules) ? parsed.rules : null;
+        if (!raw) throw new Error('not a rules file');
+        draft.rules.custom = normalizeCustomRules(raw);
+        editingCustomRuleId = null;
+        renderContent();
+        markDirty();
+        showToast('settings.rulesImported');
+      } catch {
+        showToast('settings.rulesImportError', 'error');
+      }
+    });
+    document.body.append(picker);
+    picker.click();
+  });
+  tools.append(exportRules, importRules);
+  headingRow.append(tools);
+  section.append(headingRow, h('p', 'rule-note', t('settings.customRulesHint')));
+
+  const list = h('div', 'cluster-list');
+  if (!draft.rules.custom.length) {
+    list.append(h('p', 'cluster-empty', t('settings.ruleEmpty')));
+  }
+  draft.rules.custom.forEach((rule, index) => {
+    const card = h('div', 'cluster-card' + (rule.enabled === false ? ' is-disabled' : ''));
+    const swatch = h('span', 'cluster-swatch' + (rule.color ? ' color-' + rule.color : ' is-auto'));
+    swatch.setAttribute('aria-hidden', 'true');
+    const main = h('div', 'cluster-card-main');
+    const titleRow = h('div', 'cluster-card-title-row');
+    titleRow.append(h('span', 'cluster-card-title', rule.name));
+    const priority = h('span', 'cluster-priority', String(rule.priority));
+    priority.title = t('settings.rulePriority') + ': ' + rule.priority;
+    priority.setAttribute('aria-label', t('settings.rulePriority') + ': ' + rule.priority);
+    titleRow.append(priority);
+    main.append(titleRow, h('span', 'cluster-card-domains', ruleSummary(rule)));
+    const actions = h('div', 'cluster-card-actions');
+
+    const enabled = h('input');
+    enabled.type = 'checkbox';
+    enabled.checked = rule.enabled !== false;
+    enabled.setAttribute('aria-label', t('settings.ruleEnabled') + ': ' + rule.name);
+    enabled.title = t('settings.ruleEnabled');
+    enabled.addEventListener('change', () => {
+      rule.enabled = enabled.checked;
+      renderContent();
+      markDirty();
+    });
+    actions.append(enabled);
+
+    const up = h('button', 'btn btn-xs btn-secondary', '↑');
+    up.type = 'button';
+    up.disabled = index === 0;
+    up.setAttribute('aria-label', t('settings.moveUp'));
+    up.title = t('settings.moveUp');
+    up.addEventListener('click', () => moveCustomRule(index, -1));
+    const down = h('button', 'btn btn-xs btn-secondary', '↓');
+    down.type = 'button';
+    down.disabled = index === draft.rules.custom.length - 1;
+    down.setAttribute('aria-label', t('settings.moveDown'));
+    down.title = t('settings.moveDown');
+    down.addEventListener('click', () => moveCustomRule(index, 1));
+    const edit = h('button', 'btn btn-xs btn-secondary', t('settings.edit'));
+    edit.type = 'button';
+    edit.addEventListener('click', () => {
+      editingCustomRuleId = rule.id;
+      renderContent();
+    });
+    const remove = h('button', 'btn btn-xs btn-danger', t('settings.remove'));
+    remove.type = 'button';
+    remove.addEventListener('click', () => {
+      draft.rules.custom = draft.rules.custom.filter((entry) => entry.id !== rule.id);
+      if (editingCustomRuleId === rule.id) editingCustomRuleId = null;
+      renderContent();
+      markDirty();
+    });
+    actions.append(up, down, edit, remove);
+    card.append(swatch, main, actions);
+    list.append(card);
+  });
+  section.append(list);
+
+  const editing = editingCustomRuleId
+    ? draft.rules.custom.find((rule) => rule.id === editingCustomRuleId)
+    : null;
+  const editor = h('div', 'cluster-editor');
+  editor.append(h('div', 'rules-heading', t(editing ? 'settings.editRule' : 'settings.addRule')));
+
+  const field = (labelKey, control) => {
+    const wrap = h('label', 'cluster-field');
+    wrap.append(h('span', 'cluster-field-label', t(labelKey)), control);
+    return wrap;
+  };
+
+  const nameInput = h('input');
+  nameInput.type = 'text';
+  nameInput.maxLength = 40;
+  nameInput.placeholder = t('settings.groupNamePlaceholder');
+  nameInput.value = editing ? editing.name : '';
+
+  const priorityInput = h('input');
+  priorityInput.type = 'number';
+  priorityInput.min = '0';
+  priorityInput.max = '999';
+  priorityInput.step = '1';
+  priorityInput.value = String(editing ? editing.priority : 0);
+
+  const hostInput = h('input');
+  hostInput.type = 'text';
+  hostInput.placeholder = t('settings.groupDomainsPlaceholder');
+  hostInput.value = editing ? editing.match.hosts.join(', ') : '';
+
+  const urlInput = h('input');
+  urlInput.type = 'text';
+  urlInput.placeholder = t('settings.ruleUrlsPlaceholder');
+  urlInput.value = editing ? editing.match.urlPatterns.join(', ') : '';
+
+  const titleInput = h('input');
+  titleInput.type = 'text';
+  titleInput.placeholder = t('settings.ruleTitlesPlaceholder');
+  titleInput.value = editing ? editing.match.titleKeywords.join(', ') : '';
+
+  const colorSelect = h('select');
+  const autoColor = h('option', '', t('settings.groupColorAuto'));
+  autoColor.value = 'auto';
+  colorSelect.append(autoColor);
+  for (const color of COLORS) {
+    const option = h('option', '', t('settings.color' + color.charAt(0).toUpperCase() + color.slice(1)));
+    option.value = color;
+    colorSelect.append(option);
+  }
+  colorSelect.value = editing && editing.color ? editing.color : 'auto';
+
+  const error = h('p', 'form-error');
+  error.hidden = true;
+
+  function submitRule() {
+    const name = nameInput.value.trim();
+    const hosts = parseDomainList(hostInput.value);
+    const urls = parsePatternList(urlInput.value);
+    const titles = parseKeywordList(titleInput.value);
+    error.hidden = true;
+    if (!name) {
+      error.textContent = t('settings.ruleEmptyName');
+      error.hidden = false;
+      nameInput.focus();
+      return;
+    }
+    if (duplicateRuleName(name, editing ? editing.id : null)) {
+      error.textContent = t('settings.duplicateRuleName');
+      error.hidden = false;
+      nameInput.focus();
+      return;
+    }
+    if (!hosts.length && !urls.length && !titles.length) {
+      error.textContent = t('settings.ruleEmptyMatch');
+      error.hidden = false;
+      hostInput.focus();
+      return;
+    }
+    if (hosts.some((host) => !isValidDomainEntry(host))) {
+      error.textContent = t('settings.invalidHost');
+      error.hidden = false;
+      hostInput.focus();
+      return;
+    }
+    const priority = Math.max(0, Math.min(999, Math.round(Number(priorityInput.value) || 0)));
+    const color = colorSelect.value === 'auto' ? null : colorSelect.value;
+    if (editing) {
+      editing.name = name;
+      editing.priority = priority;
+      editing.color = color;
+      editing.match = { hosts, urlPatterns: urls, titleKeywords: titles };
+    } else {
+      draft.rules.custom.push({
+        id: newCustomRuleId(),
+        name,
+        priority,
+        color,
+        enabled: true,
+        match: { hosts, urlPatterns: urls, titleKeywords: titles },
+      });
+    }
+    editingCustomRuleId = null;
+    renderContent();
+    markDirty();
+  }
+
+  const actions = h('div', 'cluster-editor-actions');
+  if (editing) {
+    const cancel = h('button', 'btn btn-sm btn-secondary', t('settings.cancel'));
+    cancel.type = 'button';
+    cancel.addEventListener('click', () => {
+      editingCustomRuleId = null;
+      renderContent();
+    });
+    actions.append(cancel);
+  }
+  const save = h('button', 'btn btn-sm btn-primary', t(editing ? 'settings.saveRule' : 'settings.addRule'));
+  save.type = 'button';
+  save.addEventListener('click', submitRule);
+  actions.append(save);
+
+  const foot = h('div', 'cluster-editor-foot');
+  foot.append(actions);
+  editor.append(
+    field('settings.groupName', nameInput),
+    field('settings.rulePriority', priorityInput),
+    h('p', 'rule-note', t('settings.rulePriorityHint')),
+    field('settings.ruleHosts', hostInput),
+    field('settings.ruleUrls', urlInput),
+    field('settings.ruleTitles', titleInput),
+    field('settings.groupColor', colorSelect),
+    h('p', 'rule-note', t('settings.ruleMatchHint')),
+    error,
+    foot,
+  );
+  section.append(editor);
+  return section;
+}
+
 function buildRules() {
   const wrap = h('div', 'rules-wrap');
+  wrap.append(buildCustomRulesSection());
+  const editing = editingDomainGroupId
+    ? draft.rules.domainGroups.find((group) => group.id === editingDomainGroupId)
+    : null;
+
+  const groupsSection = h('div', 'rules-subsection');
+  groupsSection.append(h('h3', 'rules-heading', t('settings.domainGroups')));
+  groupsSection.append(h('p', 'rule-note', t('settings.domainGroupsHint')));
+
+  const groupList = h('div', 'cluster-list');
+  if (!draft.rules.domainGroups.length) {
+    groupList.append(h('p', 'cluster-empty', t('settings.groupEmpty')));
+  }
+  draft.rules.domainGroups.forEach((group, index) => {
+    const card = h('div', 'cluster-card' + (group.enabled === false ? ' is-disabled' : ''));
+    const swatch = h('span', 'cluster-swatch' + (group.color ? ' color-' + group.color : ' is-auto'));
+    swatch.setAttribute('aria-hidden', 'true');
+    const main = h('div', 'cluster-card-main');
+    main.append(h('span', 'cluster-card-title', group.title));
+    main.append(h('span', 'cluster-card-domains', group.domains.join(' · ')));
+    const actions = h('div', 'cluster-card-actions');
+
+    const enabled = h('input');
+    enabled.type = 'checkbox';
+    enabled.checked = group.enabled !== false;
+    enabled.setAttribute('aria-label', t('settings.groupEnabled') + ': ' + group.title);
+    enabled.title = t('settings.groupEnabled');
+    enabled.addEventListener('change', () => {
+      group.enabled = enabled.checked;
+      renderContent();
+      markDirty();
+    });
+    actions.append(enabled);
+
+    const up = h('button', 'btn btn-xs btn-secondary', '↑');
+    up.type = 'button';
+    up.disabled = index === 0;
+    up.setAttribute('aria-label', t('settings.moveUp'));
+    up.title = t('settings.moveUp');
+    up.addEventListener('click', () => moveDomainGroup(index, -1));
+    const down = h('button', 'btn btn-xs btn-secondary', '↓');
+    down.type = 'button';
+    down.disabled = index === draft.rules.domainGroups.length - 1;
+    down.setAttribute('aria-label', t('settings.moveDown'));
+    down.title = t('settings.moveDown');
+    down.addEventListener('click', () => moveDomainGroup(index, 1));
+    const edit = h('button', 'btn btn-xs btn-secondary', t('settings.edit'));
+    edit.type = 'button';
+    edit.addEventListener('click', () => {
+      editingDomainGroupId = group.id;
+      renderContent();
+    });
+    const remove = h('button', 'btn btn-xs btn-danger', t('settings.remove'));
+    remove.type = 'button';
+    remove.addEventListener('click', () => {
+      draft.rules.domainGroups = draft.rules.domainGroups.filter((entry) => entry.id !== group.id);
+      if (editingDomainGroupId === group.id) editingDomainGroupId = null;
+      renderContent();
+      markDirty();
+    });
+    actions.append(up, down, edit, remove);
+    card.append(swatch, main, actions);
+    groupList.append(card);
+  });
+  groupsSection.append(groupList);
+
+  const editor = h('div', 'cluster-editor');
+  editor.append(h('div', 'rules-heading', t(editing ? 'settings.editDomainGroup' : 'settings.addDomainGroup')));
+
+  const nameField = h('label', 'cluster-field');
+  nameField.append(h('span', 'cluster-field-label', t('settings.groupName')));
+  const nameInput = h('input');
+  nameInput.type = 'text';
+  nameInput.maxLength = 40;
+  nameInput.placeholder = t('settings.groupNamePlaceholder');
+  nameInput.value = editing ? editing.title : '';
+  nameField.append(nameInput);
+
+  const domainField = h('label', 'cluster-field');
+  domainField.append(h('span', 'cluster-field-label', t('settings.groupDomains')));
+  const domainInput = h('input');
+  domainInput.type = 'text';
+  domainInput.placeholder = t('settings.groupDomainsPlaceholder');
+  domainInput.value = editing ? editing.domains.join(', ') : '';
+  domainField.append(domainInput);
+
+  const colorField = h('label', 'cluster-field');
+  colorField.append(h('span', 'cluster-field-label', t('settings.groupColor')));
+  const colorSelect = h('select');
+  const autoColor = h('option', '', t('settings.groupColorAuto'));
+  autoColor.value = 'auto';
+  colorSelect.append(autoColor);
+  for (const color of COLORS) {
+    const option = h('option', '', t('settings.color' + color.charAt(0).toUpperCase() + color.slice(1)));
+    option.value = color;
+    colorSelect.append(option);
+  }
+  colorSelect.value = editing && editing.color ? editing.color : 'auto';
+  colorField.append(colorSelect);
+
+  const error = h('p', 'form-error');
+  error.hidden = true;
+  const warning = h('p', 'rule-note is-warning');
+  warning.hidden = true;
+
+  function updateWarning() {
+    const duplicate = duplicateDomainName(parseDomainList(domainInput.value), editing ? editing.id : null);
+    if (duplicate) {
+      warning.textContent = t('settings.duplicateDomainWarning', { name: duplicate });
+      warning.hidden = false;
+    } else {
+      warning.hidden = true;
+    }
+  }
+
+  function submit() {
+    const title = nameInput.value.trim();
+    const domains = parseDomainList(domainInput.value);
+    error.hidden = true;
+    if (!title) {
+      error.textContent = t('settings.invalidGroupName');
+      error.hidden = false;
+      nameInput.focus();
+      return;
+    }
+    const duplicateName = draft.rules.domainGroups.some(
+      (group) => group.id !== (editing ? editing.id : null) && group.title.toLowerCase() === title.toLowerCase(),
+    );
+    if (duplicateName) {
+      error.textContent = t('settings.duplicateGroupName');
+      error.hidden = false;
+      nameInput.focus();
+      return;
+    }
+    if (!domains.length || domains.some((domain) => !isValidDomainEntry(domain))) {
+      error.textContent = t('settings.invalidGroupDomains');
+      error.hidden = false;
+      domainInput.focus();
+      return;
+    }
+    const color = colorSelect.value === 'auto' ? null : colorSelect.value;
+    if (editing) {
+      editing.title = title;
+      editing.domains = domains;
+      editing.color = color;
+    } else {
+      draft.rules.domainGroups.push({ id: newDomainGroupId(), title, domains, color, enabled: true });
+    }
+    editingDomainGroupId = null;
+    renderContent();
+    markDirty();
+  }
+
+  const editorActions = h('div', 'cluster-editor-actions');
+  if (editing) {
+    const cancel = h('button', 'btn btn-sm btn-secondary', t('settings.cancel'));
+    cancel.type = 'button';
+    cancel.addEventListener('click', () => {
+      editingDomainGroupId = null;
+      renderContent();
+    });
+    editorActions.append(cancel);
+  }
+  const saveGroup = h('button', 'btn btn-sm btn-primary', t(editing ? 'settings.saveGroup' : 'settings.addGroup'));
+  saveGroup.type = 'button';
+  saveGroup.addEventListener('click', submit);
+  editorActions.append(saveGroup);
+
+  const foot = h('div', 'cluster-editor-foot');
+  foot.append(editorActions);
+  editor.append(nameField, domainField, colorField, warning, error, foot);
+  groupsSection.append(editor);
+  wrap.append(groupsSection);
+
+  const excludedSection = h('div', 'rules-subsection');
+  excludedSection.append(h('h3', 'rules-heading', t('settings.excluded')));
   const list = h('div', 'blacklist-list');
   if (!draft.rules.excludedDomains.length) {
     list.append(h('span', 'blacklist-empty', t('settings.none')));
@@ -285,36 +808,39 @@ function buildRules() {
   input.type = 'text';
   input.placeholder = t('settings.addDomain');
   input.setAttribute('aria-label', t('settings.addDomain'));
-  const error = h('p', 'form-error');
-  error.hidden = true;
+  const excludedError = h('p', 'form-error');
+  excludedError.hidden = true;
   const add = h('button', 'btn btn-sm btn-primary', t('settings.add'));
   add.type = 'button';
-  function submit() {
-    const raw = input.value.trim().toLowerCase().replace(/^\.+/, '').replace(/\.+$/, '');
+  function submitExcluded() {
+    const raw = normalizeDomainInput(input.value);
     if (!raw) return;
-    const valid = /^(\*\.)?([a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9-]{2,}$/.test(raw) || raw === 'localhost';
-    if (!valid) {
-      error.textContent = t('settings.invalidHost');
-      error.hidden = false;
+    if (!isValidDomainEntry(raw)) {
+      excludedError.textContent = t('settings.invalidHost');
+      excludedError.hidden = false;
       return;
     }
-    error.hidden = true;
+    excludedError.hidden = true;
     if (!draft.rules.excludedDomains.includes(raw)) draft.rules.excludedDomains.push(raw);
     input.value = '';
     renderContent();
     markDirty();
   }
-  add.addEventListener('click', submit);
+  add.addEventListener('click', submitExcluded);
   input.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') {
       event.preventDefault();
-      submit();
+      submitExcluded();
     }
   });
   form.append(input, add);
 
   const hint = h('p', 'rule-note', t('settings.excludedHint'));
-  wrap.append(list, form, error, hint);
+  excludedSection.append(list, form, excludedError, hint);
+  wrap.append(excludedSection);
+
+  domainInput.addEventListener('input', updateWarning);
+  updateWarning();
   return [wrap];
 }
 
@@ -494,6 +1020,8 @@ async function init() {
   document.getElementById('btnSave').addEventListener('click', save);
   document.getElementById('btnReset').addEventListener('click', () => {
     draft = clone(saved);
+    editingDomainGroupId = null;
+    editingCustomRuleId = null;
     renderTabs();
     renderContent();
     applyTheme(draft.appearance.theme);

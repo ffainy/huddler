@@ -93,6 +93,87 @@ describe('plan', () => {
     expect(result.plans[0].tabIds).toEqual([3, 4]);
   });
 
+  it('merges different domains into one named cluster', () => {
+    const tabs = [tab(1, 'https://github.com/a'), tab(2, 'https://docs.gitlab.com/b')];
+    const result = plan({
+      windowId: 1,
+      tabs,
+      groups: [],
+      settings: settings({
+        rules: {
+          domainGroups: [{ id: 'dg_work', title: 'Work', domains: ['github.com', '*.gitlab.com'], color: 'purple' }],
+        },
+      }),
+    });
+    expect(result.plans).toHaveLength(1);
+    expect(result.plans[0].key).toBe('cluster:dg_work');
+    expect(result.plans[0].title).toBe('Work');
+    expect(result.plans[0].color).toBe('purple');
+    expect(result.plans[0].tabIds).toEqual([1, 2]);
+  });
+
+  it('reuses an existing group that belongs to the same domain cluster', () => {
+    const tabs = [
+      tab(1, 'https://github.com/a', { groupId: 7 }),
+      tab(2, 'https://docs.gitlab.com/b', { groupId: 7 }),
+      tab(3, 'https://github.com/c'),
+    ];
+    const groups = [{ id: 7, title: 'Work', color: 'purple' }];
+    const result = plan({
+      windowId: 1,
+      tabs,
+      groups,
+      mode: 'auto',
+      settings: settings({
+        rules: {
+          domainGroups: [{ id: 'dg_work', title: 'Work', domains: ['github.com', '*.gitlab.com'], color: 'purple' }],
+        },
+      }),
+    });
+    expect(result.plans).toHaveLength(1);
+    expect(result.plans[0].targetGroupId).toBe(7);
+    expect(result.plans[0].create).toBe(false);
+  });
+
+  it('does not join a mixed group when only part of it belongs to the cluster', () => {
+    const tabs = [
+      tab(1, 'https://github.com/a', { groupId: 7 }),
+      tab(2, 'https://example.com/b', { groupId: 7 }),
+      tab(3, 'https://github.com/c'),
+    ];
+    const groups = [{ id: 7, title: 'Work', color: 'purple' }];
+    const result = plan({
+      windowId: 1,
+      tabs,
+      groups,
+      mode: 'auto',
+      settings: settings({
+        rules: {
+          domainGroups: [{ id: 'dg_work', title: 'Work', domains: ['github.com'], color: 'purple' }],
+        },
+      }),
+    });
+    expect(result.plans).toHaveLength(0);
+    expect(result.skipped['too-few']).toBe(1);
+  });
+
+  it('keeps excluded domains out even when a cluster would match them', () => {
+    const tabs = [tab(1, 'https://github.com/a'), tab(2, 'https://github.com/b')];
+    const result = plan({
+      windowId: 1,
+      tabs,
+      groups: [],
+      settings: settings({
+        rules: {
+          excludedDomains: ['github.com'],
+          domainGroups: [{ id: 'dg_work', title: 'Work', domains: ['github.com'] }],
+        },
+      }),
+    });
+    expect(result.plans).toHaveLength(0);
+    expect(result.skipped.excluded).toBe(2);
+  });
+
   it('reuses a group with the same title instead of creating one', () => {
     const tabs = [tab(1, 'https://github.com/a'), tab(2, 'https://github.com/b')];
     const groups = [{ id: 4, title: 'github.com', color: 'red' }];
@@ -183,4 +264,65 @@ describe('plan', () => {
     expect(result.plans).toHaveLength(0);
     expect(result.skipped['too-few']).toBe(3);
   });
+
+  it('groups tabs by a custom rule before domain groups', () => {
+    const tabs = [tab(1, 'https://github.com/a'), tab(2, 'https://docs.gitlab.com/b')];
+    const result = plan({
+      windowId: 1,
+      tabs,
+      groups: [],
+      settings: settings({
+        rules: {
+          custom: [{ id: 'r1', name: 'Code', color: 'orange', match: { hosts: ['github.com', '*.gitlab.com'] } }],
+        },
+      }),
+    });
+    expect(result.plans).toHaveLength(1);
+    expect(result.plans[0].key).toBe('rule:r1');
+    expect(result.plans[0].title).toBe('Code');
+    expect(result.plans[0].color).toBe('orange');
+    expect(result.plans[0].tabIds).toEqual([1, 2]);
+  });
+
+  it('lets a matching custom rule win over a domain group', () => {
+    const tabs = [
+      tab(1, 'https://github.com/a/pull/1'),
+      tab(2, 'https://github.com/b/pull/2'),
+      tab(3, 'https://gitlab.com/c/pull/3'),
+      tab(4, 'https://gitlab.com/d/pull/4'),
+    ];
+    const result = plan({
+      windowId: 1,
+      tabs,
+      groups: [],
+      settings: settings({
+        rules: {
+          custom: [{ id: 'r1', name: 'PRs', match: { hosts: ['github.com'], urlPatterns: ['/pull/'] } }],
+          domainGroups: [{ id: 'dg_work', title: 'Work', domains: ['github.com', 'gitlab.com'] }],
+        },
+      }),
+    });
+    const keys = result.plans.map((entry) => entry.key).sort();
+    expect(keys).toEqual(['cluster:dg_work', 'rule:r1']);
+  });
+
+  it('reuses an existing group whose members all match one custom rule', () => {
+    const tabs = [
+      tab(1, 'https://github.com/a', { groupId: 7 }),
+      tab(2, 'https://github.com/b', { groupId: 7 }),
+      tab(3, 'https://github.com/c'),
+    ];
+    const groups = [{ id: 7, title: 'Code', color: 'orange' }];
+    const result = plan({
+      windowId: 1,
+      tabs,
+      groups,
+      mode: 'auto',
+      settings: settings({ rules: { custom: [{ id: 'r1', name: 'Code', match: { hosts: ['github.com'] } }] } }),
+    });
+    expect(result.plans).toHaveLength(1);
+    expect(result.plans[0].targetGroupId).toBe(7);
+    expect(result.plans[0].create).toBe(false);
+  });
+
 });

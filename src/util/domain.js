@@ -79,3 +79,48 @@ export function matchesExcludedPrefix(url, prefixes) {
   if (!url || !Array.isArray(prefixes)) return false;
   return prefixes.some((p) => p && url.startsWith(p));
 }
+
+function normalizeRuleEntry(value, stripWwwEnabled) {
+  let entry = String(value || '').trim().toLowerCase().replace(/^\.+/, '').replace(/\.+$/, '');
+  if (!entry) return '';
+  if (!entry.startsWith('*.') && stripWwwEnabled && entry.startsWith('www.')) entry = entry.slice(4);
+  return entry;
+}
+
+/**
+ * Match a host against settings.rules.domainGroups.
+ * Exact entries beat wildcards globally. Wildcards only match subdomains
+ * ("*.example.com" does not match "example.com"); the longest suffix wins.
+ * Ties follow the user's rule order.
+ */
+export function matchDomainGroup(host, settings) {
+  if (!host || !settings || !settings.rules) return null;
+  const groups = settings.rules.domainGroups;
+  if (!Array.isArray(groups) || groups.length === 0) return null;
+  const stripWwwEnabled = Boolean(settings.grouping && settings.grouping.stripWww);
+  const rawHost = String(host).toLowerCase();
+  const normalizedHost = stripWwwEnabled ? stripWww(rawHost) : rawHost;
+  // A wildcard should still see "www." even when stripWww folds it away,
+  // otherwise "*.example.com" would miss "www.example.com".
+  const wildcardHosts = normalizedHost === rawHost ? [rawHost] : [normalizedHost, rawHost];
+  let wildcard = null;
+  let wildcardLength = -1;
+  for (const group of groups) {
+    if (!group || group.enabled === false || !Array.isArray(group.domains)) continue;
+    for (const raw of group.domains) {
+      const entry = normalizeRuleEntry(raw, stripWwwEnabled);
+      if (!entry) continue;
+      if (entry.startsWith('*.')) {
+        const suffix = entry.slice(2);
+        if (!suffix) continue;
+        if (wildcardHosts.some((value) => value.endsWith('.' + suffix)) && suffix.length > wildcardLength) {
+          wildcard = group;
+          wildcardLength = suffix.length;
+        }
+      } else if (entry === normalizedHost) {
+        return group;
+      }
+    }
+  }
+  return wildcard;
+}

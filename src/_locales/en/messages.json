@@ -308,8 +308,71 @@
   "settings.invalidHost": {
     "message": "That does not look like a domain. Please check it."
   },
-  "settings.rulesSoon": {
-    "message": "Putting several different sites into one group is planned for v0.3."
+  "settings.domainGroups": {
+    "message": "Domain groups"
+  },
+  "settings.domainGroupsHint": {
+    "message": "Put different sites into one named group, for example github.com and *.gitlab.com together as Work. Exact names and *. subdomain patterns are supported. Only new groups use this; tabs already in a group are left where they are."
+  },
+  "settings.addDomainGroup": {
+    "message": "Add a group"
+  },
+  "settings.editDomainGroup": {
+    "message": "Edit group"
+  },
+  "settings.groupName": {
+    "message": "Group name"
+  },
+  "settings.groupNamePlaceholder": {
+    "message": "e.g. Work"
+  },
+  "settings.groupDomains": {
+    "message": "Sites in this group"
+  },
+  "settings.groupDomainsPlaceholder": {
+    "message": "github.com, *.gitlab.com"
+  },
+  "settings.groupColor": {
+    "message": "Group color"
+  },
+  "settings.groupColorAuto": {
+    "message": "Automatic"
+  },
+  "settings.addGroup": {
+    "message": "Add group"
+  },
+  "settings.saveGroup": {
+    "message": "Save group"
+  },
+  "settings.cancel": {
+    "message": "Cancel"
+  },
+  "settings.edit": {
+    "message": "Edit"
+  },
+  "settings.groupEmpty": {
+    "message": "No domain groups yet. Make one when you want different sites to share a group."
+  },
+  "settings.invalidGroupName": {
+    "message": "Give this group a name."
+  },
+  "settings.invalidGroupDomains": {
+    "message": "Enter at least one valid domain, for example github.com or *.gitlab.com."
+  },
+  "settings.duplicateGroupName": {
+    "message": "Another group already uses that name. Pick a different one."
+  },
+  "settings.duplicateDomainWarning": {
+    "message": "That domain is also in \"{name}\". When both groups are on, the first one in the list wins."
+  },
+  "settings.groupEnabled": {
+    "message": "Enable this group"
+  },
+  "settings.moveUp": {
+    "message": "Move up"
+  },
+  "settings.moveDown": {
+    "message": "Move down"
   },
   "settings.version": {
     "message": "Version"
@@ -367,5 +430,71 @@
   },
   "popup.countsOne": {
     "message": "{tabs} tabs · {groups} group"
+  },
+  "settings.customRules": {
+    "message": "Custom rules"
+  },
+  "settings.customRulesHint": {
+    "message": "Match tabs by site, URL text, or title keywords and send them into one named group. Every field you fill in must match. Custom rules run before domain groups."
+  },
+  "settings.ruleEmpty": {
+    "message": "No custom rules yet. Add one when a site or a title should always land in a specific group."
+  },
+  "settings.rulePriority": {
+    "message": "Priority"
+  },
+  "settings.rulePriorityHint": {
+    "message": "When several rules match, the higher number wins. Use 0 if you do not care."
+  },
+  "settings.ruleHosts": {
+    "message": "Sites"
+  },
+  "settings.ruleUrls": {
+    "message": "URL contains"
+  },
+  "settings.ruleUrlsPlaceholder": {
+    "message": "/pull/, /issues/"
+  },
+  "settings.ruleTitles": {
+    "message": "Title contains"
+  },
+  "settings.ruleTitlesPlaceholder": {
+    "message": "review, pull request"
+  },
+  "settings.ruleMatchHint": {
+    "message": "A rule applies only when every field you filled in matches. Empty fields are ignored."
+  },
+  "settings.addRule": {
+    "message": "Add rule"
+  },
+  "settings.editRule": {
+    "message": "Edit rule"
+  },
+  "settings.saveRule": {
+    "message": "Save rule"
+  },
+  "settings.ruleEmptyName": {
+    "message": "Give this rule a name."
+  },
+  "settings.ruleEmptyMatch": {
+    "message": "Fill in at least one of sites, URL contains, or title contains."
+  },
+  "settings.duplicateRuleName": {
+    "message": "Another rule already uses that name. Pick a different one."
+  },
+  "settings.ruleEnabled": {
+    "message": "Enable this rule"
+  },
+  "settings.importRules": {
+    "message": "Import"
+  },
+  "settings.exportRules": {
+    "message": "Export"
+  },
+  "settings.rulesImported": {
+    "message": "Rules imported."
+  },
+  "settings.rulesImportError": {
+    "message": "That file is not valid rules JSON."
   }
 }

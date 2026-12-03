@@ -1,4 +1,5 @@
-import { domainKey } from '../util/domain.js';
+import { domainKey, hostnameFromUrl, matchDomainGroup } from '../util/domain.js';
+import { matchCustomRule } from '../util/rules.js';
 import { colorFor, normalizeColor } from '../util/color.js';
 
 export const domainStrategy = {
@@ -7,27 +8,34 @@ export const domainStrategy = {
 
   buildBuckets(tabs, settings) {
     const buckets = new Map();
+    const colorHints = new Map();
     for (const tab of tabs) {
-      const key = domainKey(tab.url || tab.pendingUrl || '', settings);
+      const url = tab.url || tab.pendingUrl || '';
+      const key = domainKey(url, settings);
       if (!key) continue;
-      let bucket = buckets.get(key);
+      const rule = matchCustomRule(tab, settings);
+      const cluster = rule ? null : matchDomainGroup(hostnameFromUrl(url), settings);
+      const bucketKey = rule ? 'rule:' + rule.id : cluster ? 'cluster:' + cluster.id : key;
+      let bucket = buckets.get(bucketKey);
       if (!bucket) {
         bucket = {
-          key,
-          title: key,
+          key: bucketKey,
+          title: rule ? rule.name : cluster ? cluster.title : key,
           tabIds: [],
           collapsed: Boolean(settings.grouping.collapseNewGroups),
         };
-        buckets.set(key, bucket);
+        buckets.set(bucketKey, bucket);
       }
+      if (rule && rule.color) colorHints.set(bucketKey, rule.color);
+      else if (cluster && cluster.color) colorHints.set(bucketKey, cluster.color);
       bucket.tabIds.push(tab.id);
     }
     const out = Array.from(buckets.values());
     for (const bucket of out) {
-      bucket.color =
-        settings.grouping.colorMode === 'fixed'
-          ? normalizeColor(settings.grouping.fixedColor)
-          : colorFor(bucket.key);
+      const hint = colorHints.get(bucket.key);
+      if (hint) bucket.color = normalizeColor(hint);
+      else if (settings.grouping.colorMode === 'fixed') bucket.color = normalizeColor(settings.grouping.fixedColor);
+      else bucket.color = colorFor(bucket.key);
     }
     return out;
   },

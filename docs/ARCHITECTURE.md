@@ -65,6 +65,7 @@
 | 清理 | `src/core/cleanup.js` | 自动模式可选：成员数为 1 的组 → ungroup；不参与 planner | ✅（fake api） |
 | 适配 | `src/util/browser.js` | browser/chrome 统一、Promise 化、API 子集 | 集成测 |
 | 工具 | `src/util/{domain,color,debounce,log}.js` | 归一化 / 哈希配色 / 防抖 / 日志 | ✅ |
+| 工具 | `src/util/rules.js` | 自定义规则匹配（hosts / URL / title，优先级与 specificity 打分） | ✅ |
 | UI | `src/ui/*` | popup、设置页、i18n、图标；只读写设置与发消息 | 部分 |
 
 依赖方向严格单向：`ui → (message) → background → core/strategies → util`。
@@ -131,10 +132,15 @@
       "rules": {
         "excludedDomains": [],                  // 精确 hostname 或 *.suffix
         "excludedUrlPrefixes": [],
-        "domainGroups": [                       // v0.3 跨域合组
-          { "id": "dg_1", "title": "Work", "domains": ["github.com", "*.gitlab.com"], "color": null }
+        "domainGroups": [                       // 跨域合组（v0.3 已实现）
+          { "id": "dg_1", "title": "Work", "domains": ["github.com", "*.gitlab.com"], "color": null, "enabled": true }
         ],
-        "custom": []                            // v0.3
+        "custom": [                             // 自定义规则（v0.3 已实现）
+          { "id": "rule_1", "name": "Code review", "priority": 50,
+            "color": "teal", "enabled": true,
+            "match": { "hosts": ["github.com", "*.gitlab.com"],
+                       "urlPatterns": ["/pull/"], "titleKeywords": ["review"] } }
+        ]
       },
       "appearance": { "theme": "system", "language": "auto" },
       "meta": { "installedAt": 0, "lastMigration": 1 }
@@ -146,7 +152,9 @@
 - 未知字段在 normalize 时丢弃（简化）；新增字段一律带默认值，旧版本读到新字段不受影响。
 - 默认 `autoGroup: false`：先让用户手动建立信任（P3/P4）。
 - 默认 `scope: "window"`：自动整理只处理当前聚焦窗口，切到其它窗口时补整理；`"all"` 恢复旧的全窗口行为。计划始终按单一 `windowId` 生成，跨窗口不会并组。
-- `domainGroups` 是**产品功能不是策略**：它不新增 GroupingStrategy，只改变 domain 策略里 `key/title` 的生成方式。合组与自定义规则同版（v0.3）落地，但仍保持两个独立概念：合组管"域名归属"，规则管"内容意图"。
+- `domainGroups` 与 `custom` 都是**产品功能不是策略**：它们不新增 GroupingStrategy，只改变 domain 策略里 `key/title/color` 的生成方式。合组与自定义规则均已在 v0.3 实现，两者保持独立概念：合组管"域名归属"，规则管"内容意图"。
+- `domainGroups` 归一化会丢弃无 title/domains 的项，域名统一小写、去首尾点、去重；id 缺失时生成 `dg_<index>`，重复 id 加 `_2`、`_3`；color 不在 9 色内时置 null；`enabled` 缺省为 true。
+- `custom` 由 `normalizeCustomRules` 归一化：名称取 `name`（兼容旧字段 `title`），缺失名称或三个匹配字段全空时丢弃；hosts 小写、去首尾点、去重，urlPatterns/titleKeywords 去空格、去重；priority 取整并夹到 0–999，非法 color 置 null，`enabled !== false` 才保留；id 缺失生成 `rule_<index>`，重复 id 加后缀。
 
 ## 5. 引擎流程
 
@@ -154,7 +162,7 @@
 
     function plan({ windowId, tabs, groups, settings, mode, quarantine }) {
       candidates = tabs.filter(t => candidacy(t, settings, quarantine) === null)
-      buckets = strategy.buildBuckets(candidates, settings)
+      buckets = strategy.buildBuckets(candidates, settings)   // 内部：custom rule → domain group → domain
       groupKeys = 每个既有组 → 仅当成员全属同一站点时给出 key（混合组不参与复用）
 
       plans = []
@@ -279,19 +287,35 @@ applier 不再查询浏览器：成员归属来自 planner 的同一份快照，
 - `localhost` 与 `*.localhost` → 统一 key `localhost`（按端口拆分推迟，见 DEFERRED）。
 - Punycode 原样保留小写（`xn--fiqs8s`），不做 Unicode 还原——避免同域两个 key。
 
-**合组匹配（`matchDomainGroup(host, settings)`，v0.3）**
+**合组匹配（`matchDomainGroup(host, settings)`，v0.3 已实现）**
 
-    输入归一化后的 hostname（已 stripWww）
+    输入 hostname；函数内部按 settings.grouping.stripWww 归一化
+    跳过 enabled === false 的组
     对每条 domainGroups：
-      1. 精确匹配 domains 条目（忽略大小写）→ 命中
+      1. 精确匹配 domains 条目（忽略大小写、去首尾点；stripWww 开启时条目 www. 前缀也去掉）
       2. 通配匹配 *.suffix（只允许前缀 *，匹配 1 段及以上，不匹配裸 suffix）
     命中 → key = "cluster:" + id，title = 规则 title，color = 规则 color ?? 确定性色
     未命中 → 回落 domainKey()
 
-- 匹配顺序：**精确优先于通配，通配按后缀长度降序**（`*.foo.co.uk` 先于 `*.co.uk`）。
+- 匹配顺序：**任意精确命中优先于所有通配**（扫描到精确命中立即返回）；通配按后缀长度降序（`*.foo.co.uk` 先于 `*.co.uk`），同长按列表顺序。
+- stripWww 开启时通配同时对照原 host 与折叠后的 host：`*.example.com` 能命中 `www.example.com`，但仍不命中裸 `example.com`。
 - 同一域名出现在多条规则里：取设置中的先后顺序，先到先得；UI 实时警告重复，但不阻塞保存。
 - 排除优先：`excludedDomains` / `excludedUrlPrefixes` 在合组**之前**判定，排除即跳过，合组不复活（用户排除站点是更强的意图）。
 - 合组只改 bucket 的 key/title/color 建议；planner 的复用与外观规则不变（I2 仍成立：只对新建组写外观）。
+
+**自定义规则匹配（`matchCustomRule(tab, settings)`，v0.3 已实现）**
+
+    跳过 enabled === false 的规则
+    每个非空字段是一个条件；三个字段都非空时必须全部命中（AND），单个字段内多个条目任一命中（OR）：
+      hosts        精确 hostname 或 *.suffix；stripWww 开启时同时对照原 host 与折叠 host
+      urlPatterns  完整 URL 的不区分大小写子串
+      titleKeywords 标签标题的不区分大小写子串
+    命中 → key = "rule:" + id，title = 规则 name，color = 规则 color ?? 确定性色
+    未命中 → 继续 matchDomainGroup()；再未命中 → domainKey()
+
+- 多条命中按 score 取最大：`[priority, 填写字段数, 是否精确 host, host 后缀长度, 最长 URL/标题字面量]` 逐项比较；仍相同则取设置中的先后顺序。
+- 规则命中即定案：不再回落到合组或普通域名，避免"规则写得更具体却被合组抢走"。
+- 规则对象：`{ id, name, priority, color, enabled, match: { hosts, urlPatterns, titleKeywords } }`；`normalizeCustomRules` 负责容错与去重。
 
 ### 6.2 确定性颜色（`src/util/color.js`）
 
@@ -441,6 +465,7 @@ Chrome 覆盖：`minimum_chrome_version: "116"`，`background.service_worker: "b
       applier.test.js
       reconcile.test.js
       domain.test.js
+      rules.test.js               # AND/OR、优先级、specificity、归一化
       color.test.js
       settings.test.js
       cleanup.test.js
@@ -493,6 +518,11 @@ PSL 约 230KB，且需要更新机制；Huddler 的目标用户绝大多数访�
 
 **ADR-007 自动整理默认只处理聚焦窗口。**
 所有查询、计划与应用都按 `windowId` 隔离，跨窗口并组在架构上不存在。默认 `scope: "window"` 避免后台窗口被悄悄改动（多显示器、多窗口用户很常见）；需要持续维护所有窗口的用户可切 `scope: "all"`。手动 Huddle 是明确动作，始终不受 scope 限制。
+
+**ADR-008 自定义规则的字段是 AND，命中即定案。**
+一条规则同时填了 hosts、URL、标题时，用户表达的是"这三个条件共同界定的那批页面"，而不是"任一条件"。字段内允许多值 OR，
+因为同一类页面常来自多个域名/路径。规则命中后不回落合组/普通域名：否则"更具体的规则"会被更宽的合组悄悄覆盖，用户无法推理结果。
+代价是规则写得太宽会吸走同域其它页面，所以匹配字段与优先级都在编辑器里显式展示，并支持导入导出备份。
 
 ## 15. 待实测清单（实现 M1 时逐条验证并回填）
 
