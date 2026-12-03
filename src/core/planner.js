@@ -5,6 +5,8 @@ import { getStrategy } from '../strategies/registry.js';
 export function candidacy(tab, settings, quarantine, mode) {
   if (typeof tab.id !== 'number') return 'invalid';
   if (tab.pinned && !settings.general.includePinned) return 'pinned';
+  if (tab.hidden) return 'hidden';
+  if (typeof tab.splitViewId === 'number' && tab.splitViewId !== -1) return 'split-view';
   if (quarantine && quarantine.has(tab.id)) return 'quarantined';
   if (typeof tab.groupId === 'number' && tab.groupId !== -1) return 'already-grouped';
   const url = tab.url || tab.pendingUrl || '';
@@ -21,15 +23,10 @@ function groupKeyMap(strategy, tabs, membersByGroup, settings) {
   for (const [groupId, memberIds] of membersByGroup) {
     const memberTabs = tabs.filter((t) => memberIds.has(t.id));
     const buckets = strategy.buildBuckets(memberTabs, settings);
-    let bestKey = null;
-    let bestCount = 0;
-    for (const bucket of buckets) {
-      if (bucket.tabIds.length > bestCount) {
-        bestKey = bucket.key;
-        bestCount = bucket.tabIds.length;
-      }
-    }
-    if (bestKey !== null) keys.set(groupId, bestKey);
+    // Reuse only homogeneous groups: every recognisable member belongs to the
+    // same site. A mixed group was probably arranged by hand (or is a Zen
+    // folder), so we never pull new tabs into it.
+    if (buckets.length === 1) keys.set(groupId, buckets[0].key);
   }
   return keys;
 }
@@ -57,10 +54,15 @@ function pickGroupToReuse(bucket, groups, membersByGroup, claimed) {
     }
   }
   if (best) return best;
+  // Title matching is only safe for an empty group. A non-empty group with the
+  // same title but a different site would be a mixed/manual group, and joining
+  // it would quietly change its membership.
   const wanted = String(bucket.title || '').trim().toLowerCase();
   if (wanted) {
     for (const group of groups) {
       if (claimed.has(group.id)) continue;
+      const members = membersByGroup.get(group.id);
+      if (members && members.size > 0) continue;
       if (String(group.title || '').trim().toLowerCase() === wanted) return group;
     }
   }

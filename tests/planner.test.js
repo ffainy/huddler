@@ -55,6 +55,44 @@ describe('plan', () => {
     expect(result.skipped['already-grouped']).toBe(1);
   });
 
+  it('skips hidden tabs and split-view tabs', () => {
+    const tabs = [
+      tab(1, 'https://github.com/a', { hidden: true }),
+      tab(2, 'https://github.com/b', { splitViewId: 5 }),
+      tab(3, 'https://github.com/c'),
+    ];
+    const result = plan({ windowId: 1, tabs, groups: [], settings: settings() });
+    expect(result.plans).toHaveLength(0);
+    expect(result.skipped.hidden).toBe(1);
+    expect(result.skipped['split-view']).toBe(1);
+    expect(result.skipped['too-few']).toBe(1);
+  });
+
+  it('treats a missing or -1 splitViewId as a normal tab', () => {
+    const tabs = [
+      tab(1, 'https://github.com/a', { splitViewId: -1 }),
+      tab(2, 'https://github.com/b'),
+    ];
+    const result = plan({ windowId: 1, tabs, groups: [], settings: settings() });
+    expect(result.plans).toHaveLength(1);
+    expect(result.plans[0].tabIds).toEqual([1, 2]);
+  });
+
+  it('does not join a mixed group even when its title matches', () => {
+    const tabs = [
+      tab(1, 'https://github.com/a', { groupId: 7 }),
+      tab(2, 'https://example.com/a', { groupId: 7 }),
+      tab(3, 'https://github.com/b'),
+      tab(4, 'https://github.com/c'),
+    ];
+    const groups = [{ id: 7, title: 'github.com', color: 'red' }];
+    const result = plan({ windowId: 1, tabs, groups, settings: settings(), mode: 'auto' });
+    expect(result.plans).toHaveLength(1);
+    expect(result.plans[0].create).toBe(true);
+    expect(result.plans[0].targetGroupId).toBe(-1);
+    expect(result.plans[0].tabIds).toEqual([3, 4]);
+  });
+
   it('reuses a group with the same title instead of creating one', () => {
     const tabs = [tab(1, 'https://github.com/a'), tab(2, 'https://github.com/b')];
     const groups = [{ id: 4, title: 'github.com', color: 'red' }];

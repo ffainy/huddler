@@ -55,6 +55,10 @@ function settingRow(labelKey, hintKey, control, extraClass) {
   return row;
 }
 
+function sectionNote(key, tone) {
+  return h('p', 'section-note' + (tone ? ' is-' + tone : ''), t(key));
+}
+
 function makeToggle(value, onChange, ariaKey) {
   const label = h('label', 'toggle');
   const input = h('input');
@@ -120,7 +124,7 @@ function makeSliderRow(labelKey, hintKey, options) {
 function makeColorRow() {
   const row = h('div', 'setting-row has-segmented');
   const label = h('span', 'setting-label');
-  label.append(h('span', 'label-main', t('settings.color')));
+  label.append(h('span', 'label-main', t('settings.color')), h('span', 'label-hint', t('settings.colorHint')));
   const cell = h('span', 'setting-control');
   const swatches = h('span', 'swatches');
   for (const color of COLORS) {
@@ -156,6 +160,7 @@ function buildGeneral() {
     return settingRow('settings.trigger' + name, null, control, auto ? '' : 'is-disabled');
   };
   const rows = [
+    sectionNote('settings.generalNote'),
     settingRow('settings.autoGroup', 'settings.autoGroupHint',
       makeToggle(auto, (value) => {
         draft.general.autoGroup = value;
@@ -176,7 +181,11 @@ function buildGeneral() {
     triggerRow('moved', 'Moved'),
     triggerRow('activated', 'Activated'),
     settingRow('settings.includePinned', 'settings.includePinnedHint',
-      makeToggle(draft.general.includePinned, (value) => { draft.general.includePinned = value; }, 'settings.includePinned')),
+      makeToggle(draft.general.includePinned, (value) => {
+        draft.general.includePinned = value;
+        renderContent();
+      }, 'settings.includePinned')),
+    draft.general.includePinned ? sectionNote('settings.includePinnedWarning', 'warning') : null,
     settingRow('settings.minGroupSize', 'settings.minGroupSizeHint',
       makeSegmented([
         { value: 2, label: '2' },
@@ -189,6 +198,7 @@ function buildGeneral() {
 
 function buildGrouping() {
   const rows = [
+    sectionNote('settings.groupingNote'),
     settingRow('settings.normalization', 'settings.normalizationHint',
       makeSegmented([
         { value: 'hostname', labelKey: 'settings.normalizationHostname' },

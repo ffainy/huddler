@@ -98,6 +98,9 @@
   "settings.grouping": {
     "message": "分组"
   },
+  "settings.groupingNote": {
+    "message": "这些设置只影响新建分组；已有分组的标题、颜色和折叠状态保持原样。"
+  },
   "settings.rules": {
     "message": "规则"
   },
@@ -123,16 +126,19 @@
     "message": "自动分组"
   },
   "settings.autoGroupHint": {
-    "message": "你停手一小会儿后，在后台把新标签页抱团。"
+    "message": "你停手一小会儿后，在后台把同一站点的新标签页收进分组。"
+  },
+  "settings.generalNote": {
+    "message": "只搬还没进组的标签页；已经在任何分组里的标签页都不会被移动。"
   },
   "settings.debounce": {
     "message": "整理延迟"
   },
   "settings.debounceHint": {
-    "message": "标签页变化后等多久再整理。"
+    "message": "标签页变化后等多久再整理。越短反应越快，越长越不容易打断你正在拖来拖去。"
   },
   "settings.triggersHint": {
-    "message": "哪些标签页变化会唤醒自动整理。"
+    "message": "自动分组开启时，哪些标签页变化会触发整理；关闭自动分组后这些开关不生效。"
   },
   "settings.triggerCreated": {
     "message": "新开标签页"
@@ -150,10 +156,13 @@
     "message": "包含固定标签页"
   },
   "settings.includePinnedHint": {
-    "message": "默认不动固定标签页。"
+    "message": "固定标签页默认不动。Zen 的 Essentials 也算固定标签页，打开后可能被拉进分组。"
+  },
+  "settings.includePinnedWarning": {
+    "message": "这会把固定标签页和 Zen Essentials 一起纳入，它们可能被移到同站点分组里。"
   },
   "settings.minGroupSize": {
-    "message": "最小分组"
+    "message": "成组门槛"
   },
   "settings.minGroupSizeHint": {
     "message": "新建组至少要这么多标签页；已有同站点组仍可接收单个新标签。"
@@ -162,7 +171,7 @@
     "message": "分组依据"
   },
   "settings.normalizationHint": {
-    "message": "地址里哪一段算同一个站点。"
+    "message": "站点：把子域并进 example.com；主机名：docs.example.com 和 example.com 分开算。"
   },
   "settings.normalizationHostname": {
     "message": "主机名"
@@ -180,7 +189,10 @@
     "message": "分组颜色"
   },
   "settings.colorModeHint": {
-    "message": "按站点取色时，同一个站点永远同一个颜色。"
+    "message": "按站点：每个站点固定一色；固定颜色：所有新组都用同一种颜色。"
+  },
+  "settings.colorHint": {
+    "message": "只用于新建分组；已有分组保留自己的颜色。"
   },
   "settings.deterministic": {
     "message": "按站点"
@@ -246,7 +258,7 @@
     "message": "这些站点不参与分组"
   },
   "settings.excludedHint": {
-    "message": "每行一个主机名，支持 *.example.com 这种通配。"
+    "message": "输入主机名后点“添加”；支持 *.example.com 通配。被排除的站点永远不会参与抱团。"
   },
   "settings.addDomain": {
     "message": "添加主机名，例如 mail.google.com"

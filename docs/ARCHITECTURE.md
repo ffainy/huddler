@@ -150,7 +150,7 @@
     function plan({ windowId, tabs, groups, settings, mode, quarantine }) {
       candidates = tabs.filter(t => candidacy(t, settings, quarantine) === null)
       buckets = strategy.buildBuckets(candidates, settings)
-      groupKeys = 每个既有组 → 其成员按同一 strategy 分桶后占比最大的 key
+      groupKeys = 每个既有组 → 仅当成员全属同一站点时给出 key（混合组不参与复用）
 
       plans = []
       for (const bucket of buckets) {
@@ -175,27 +175,27 @@
 候选过滤对所有模式一致（ADR-005）：已在组内的 tab（`groupId !== -1`）一律不是候选——无论自动触发还是手动 Huddle now，
 都不把 tab 从用户已有的组里搬出来。手动与自动的差别是触发时机，以及自动模式是否允许"单例追加"。
 
-进入既有组有三条路径：**同站点组**（primary）、成员重叠、标题复用。想把 tab 换组，是用户自己的操作。
+进入既有组只有两类路径：**同质同站点组**（primary）和**空组标题复用**。非空的混合组一律不并入；想把 tab 换组，是用户自己的操作。
 
 关键决定都发生在 planner 里：**哪个组会被复用**、**哪些 tab 需要移动**、**哪些被跳过**。applier 只照做。
 
 ### 5.2 复用决策（I2 的核心）
 
     pickGroupByKey(bucket.key, groups, groupKeys, claimed):
-      存在未占用组，其成员推断出的 key 与 bucket.key 相同 → 复用它。
+      存在未占用组，其成员推断出的 key 与 bucket.key 完全相同 → 复用它。前提是“同质组”：组内所有可识别成员都属同一站点，才写入 groupKeys。
       → 组被用户改过名也成立：识别靠成员，不靠标题。
       → 自动模式下，哪怕 bucket 只有 1 个 tab，也允许并进这个组（单例追加）。
       → 手动模式仍受 minGroupSize 约束。
 
     pickGroupToReuse(bucket, groups, membersByGroup, claimed):
       1. 成员优先：bucket.tabIds 与组内成员重叠最多者（当前恒为 0，候选中没有已分组 tab）。
-      2. 标题复用：未占用组的 title 与 bucket.title 相同。
+      2. 标题复用：仅限**空组**（没有成员）；非空且标题相同的组不并入。
       3. 都不满足 → 新建组。
 
     只对 create === true 的 plan 写外观（title/color/collapsed）；join 一律保留既有外观。
 
 为什么不反向"以组为主"？因为浏览器不给组打 tag，只能从成员推断 key。成员的站点分布是客观信号；
-标题只作为没有成员时的兜底。组内混有多个站点时，按"多数成员"定 key——这是启发式，但不会改写用户已有组。
+标题只作为没有成员时的兜底。如果组内混有多个站点，它更可能是用户手动搭的（或 Zen 文件夹），我们不往里塞新 tab；宁可新建一个同质组，也不悄悄改变手动组的成员。
 
 ### 5.3 applier
 
@@ -291,11 +291,13 @@ applier 不再查询浏览器：成员归属来自 planner 的同一份快照，
 
 ### 6.3 候选过滤（`candidacy`）
 
-    tab.id 有效 → 非 pinned（除非 includePinned）→ 不在 quarantine（预留，当前恒空）
+    tab.id 有效 → 非 hidden → 非 split view（splitViewId !== -1）→ 非 pinned（除非 includePinned）→ 不在 quarantine（预留，当前恒空）
     → 尚未在组内 → 有 http(s) hostname → 不在 excludedDomains（host 与 stripWww(host) 都查）
     → 不匹配 excludedUrlPrefixes
 
-隐身窗口的 tab 是否可见由浏览器与扩展权限决定；planner 不做额外判断。
+- tab.hidden：Firefox 的隐藏标签页（tabs.hide / 浏览器 UI 隐藏）不参与分组。
+- tab.splitViewId：Gecko 161 起提供；tabs.SPLIT_VIEW_ID_NONE 为 -1，非 -1 视为 split view，跳过。Chrome 无该字段时自然跳过此判断。
+- Zen Space 不是标准 hidden，仍是同一 window 内的 DOM 容器；扩展 API 无法可靠区分，当前不做过滤。
 
 ### 6.4 防抖与串行（`controller.js`）
 
@@ -487,5 +489,6 @@ PSL 约 230KB，且需要更新机制；Huddler 的目标用户绝大多数访�
 | 10 | Chrome `tabGroups.onMoved` 与 `tabs.onMoved` 的触发顺序 | 抑制窗口 | 待实测 |
 | 11 | module 型 background 在 Firefox 142 的实际行为 | 是否需要给 Firefox 单独加打包 | 已实测（2026-12-03）：加载、事件、分组正常，无需打包 |
 | 12 | 真人加载两家的 dist：popup/设置页首屏、图标、i18n | v0.1 可用性 | 已实测（2026-12-03）：Chrome 与 Firefox 加载通过，整理按钮生效 |
+| 13 | Zen Space 中非活动 space 的 tab 是否进入 tabs.query({windowId}) | Zen 自动分组边界 | 待实测（源码显示 Space 为 DOM 容器，非标准 hidden） |
 
 结论回填到 `capabilities()` 与本文档，不散落在代码注释里。

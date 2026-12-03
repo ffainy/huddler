@@ -98,6 +98,9 @@
   "settings.grouping": {
     "message": "Grouping"
   },
+  "settings.groupingNote": {
+    "message": "These settings only affect new groups. Existing groups keep their title, color and collapsed state."
+  },
   "settings.rules": {
     "message": "Rules"
   },
@@ -123,16 +126,19 @@
     "message": "Group automatically"
   },
   "settings.autoGroupHint": {
-    "message": "Huddles new tabs in the background, a beat after you stop shuffling."
+    "message": "Groups new same-site tabs in the background, a beat after you stop shuffling."
+  },
+  "settings.generalNote": {
+    "message": "Only tabs not yet in a group are moved. Tabs already grouped stay put."
   },
   "settings.debounce": {
     "message": "Settle delay"
   },
   "settings.debounceHint": {
-    "message": "How long to wait after a tab change before tidying up."
+    "message": "How long to wait after a tab change before tidying up. Shorter reacts faster; longer stays out of your way while you shuffle."
   },
   "settings.triggersHint": {
-    "message": "Which tab changes wake Huddler up."
+    "message": "Which tab changes wake auto-grouping. These only apply while auto-grouping is on."
   },
   "settings.triggerCreated": {
     "message": "Opening a tab"
@@ -150,10 +156,13 @@
     "message": "Include pinned tabs"
   },
   "settings.includePinnedHint": {
-    "message": "Pinned tabs are left alone by default."
+    "message": "Pinned tabs stay put by default. Zen Essentials count as pinned tabs, so enabling this can pull them into a group."
+  },
+  "settings.includePinnedWarning": {
+    "message": "Pinned tabs and Zen Essentials are included. They can be moved into a same-site group."
   },
   "settings.minGroupSize": {
-    "message": "Smallest group"
+    "message": "Minimum group size"
   },
   "settings.minGroupSizeHint": {
     "message": "A new group needs at least this many tabs. Existing same-site groups can still take a single new tab."
@@ -162,7 +171,7 @@
     "message": "Group by"
   },
   "settings.normalizationHint": {
-    "message": "How much of the address counts as one site."
+    "message": "Site folds subdomains into example.com. Hostname keeps docs.example.com separate from example.com."
   },
   "settings.normalizationHostname": {
     "message": "Hostname"
@@ -180,7 +189,10 @@
     "message": "Group color"
   },
   "settings.colorModeHint": {
-    "message": "By site picks a stable color for each site."
+    "message": "By site gives every site a stable color. Same color uses one color for all new groups."
+  },
+  "settings.colorHint": {
+    "message": "Only new groups use this color. Existing groups keep their own."
   },
   "settings.deterministic": {
     "message": "By site"
@@ -246,7 +258,7 @@
     "message": "Never group these sites"
   },
   "settings.excludedHint": {
-    "message": "One host per line. Wildcards like *.example.com work."
+    "message": "Type a host and press Add. Wildcards like *.example.com work. Excluded sites never join a huddle."
   },
   "settings.addDomain": {
     "message": "Add a host, e.g. mail.google.com"

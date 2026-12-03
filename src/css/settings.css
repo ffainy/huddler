@@ -960,6 +960,25 @@ body.is-dirty .save-state-dot {
   color: var(--text-muted);
 }
 
+.section-note {
+  margin: 10px 0 4px;
+  padding-left: 10px;
+  border-left: 2px solid var(--border-color);
+  font-size: var(--fs-small, 12px);
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.section-note.is-warning,
+.rule-note.is-warning {
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border-left: 2px solid var(--warning-color);
+  border-radius: 0 8px 8px 0;
+  background: var(--warning-surface);
+  color: var(--warning-color);
+}
+
 .rules-wrap .blacklist-list {
   margin: 4px 0 8px;
 }
