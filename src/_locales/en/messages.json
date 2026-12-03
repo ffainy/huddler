@@ -1,0 +1,230 @@
+{
+  "extName": {
+    "message": "Huddler"
+  },
+  "extDescription": {
+    "message": "Native tab groups, kept tidy. Huddle your tabs by site in one click."
+  },
+  "actionTitle": {
+    "message": "Huddler — tidy native tab groups"
+  },
+  "popup.tabs": {
+    "message": "tabs"
+  },
+  "popup.groups": {
+    "message": "groups"
+  },
+  "popup.readyTitle": {
+    "message": "{count} groups ready to huddle"
+  },
+  "popup.readyHint": {
+    "message": "Nothing moves unless it is already open. No tab is closed."
+  },
+  "popup.doneTitle": {
+    "message": "Everything is huddled"
+  },
+  "popup.doneHint": {
+    "message": "Your open tabs already sit in the right groups."
+  },
+  "popup.few": {
+    "message": "Open a couple more tabs first"
+  },
+  "popup.fewHint": {
+    "message": "Huddling needs at least two tabs from the same site."
+  },
+  "popup.unsupported": {
+    "message": "This browser cannot group tabs natively"
+  },
+  "popup.unsupportedHint": {
+    "message": "Huddler needs the tabGroups API (Firefox 142+ or Chrome 116+)."
+  },
+  "popup.huddle": {
+    "message": "Huddle now"
+  },
+  "popup.huddling": {
+    "message": "Huddling…"
+  },
+  "popup.preview": {
+    "message": "Preview"
+  },
+  "popup.hidePreview": {
+    "message": "Hide preview"
+  },
+  "popup.noWork": {
+    "message": "Nothing to group yet."
+  },
+  "popup.dontGroup": {
+    "message": "Don't group this site"
+  },
+  "popup.excluded": {
+    "message": "This site is excluded"
+  },
+  "popup.settings": {
+    "message": "Settings"
+  },
+  "popup.create": {
+    "message": "New group · {count}"
+  },
+  "popup.join": {
+    "message": "Join group · {count}"
+  },
+  "popup.error": {
+    "message": "Something stopped halfway. Your tabs are untouched."
+  },
+  "popup.counts": {
+    "message": "{tabs} tabs · {groups} groups"
+  },
+  "settings.title": {
+    "message": "Huddler settings"
+  },
+  "settings.general": {
+    "message": "General"
+  },
+  "settings.grouping": {
+    "message": "Grouping"
+  },
+  "settings.appearance": {
+    "message": "Appearance"
+  },
+  "settings.rules": {
+    "message": "Rules"
+  },
+  "settings.about": {
+    "message": "About"
+  },
+  "settings.save": {
+    "message": "Save"
+  },
+  "settings.reset": {
+    "message": "Reset"
+  },
+  "settings.saved": {
+    "message": "All changes saved"
+  },
+  "settings.unsaved": {
+    "message": "Unsaved changes"
+  },
+  "settings.autoGroup": {
+    "message": "Group automatically"
+  },
+  "settings.autoGroupHint": {
+    "message": "Coming in v0.2. For now huddling is one click in the popup."
+  },
+  "settings.includePinned": {
+    "message": "Include pinned tabs"
+  },
+  "settings.includePinnedHint": {
+    "message": "Pinned tabs are left alone by default."
+  },
+  "settings.minGroupSize": {
+    "message": "Smallest group"
+  },
+  "settings.minGroupSizeHint": {
+    "message": "A group is only created for this many tabs or more."
+  },
+  "settings.normalization": {
+    "message": "Group by"
+  },
+  "settings.normalizationHint": {
+    "message": "How much of the address counts as one site."
+  },
+  "settings.normalizationHostname": {
+    "message": "Hostname"
+  },
+  "settings.normalizationRegistrable": {
+    "message": "Site (eTLD+1)"
+  },
+  "settings.stripWww": {
+    "message": "Ignore www."
+  },
+  "settings.stripWwwHint": {
+    "message": "Treat www.example.com and example.com as the same site."
+  },
+  "settings.colorMode": {
+    "message": "Group color"
+  },
+  "settings.colorModeHint": {
+    "message": "Deterministic picks a stable color per site."
+  },
+  "settings.deterministic": {
+    "message": "By site"
+  },
+  "settings.fixed": {
+    "message": "Same color"
+  },
+  "settings.color": {
+    "message": "Color"
+  },
+  "settings.theme": {
+    "message": "Theme"
+  },
+  "settings.themeHint": {
+    "message": "Follow the system or force a theme."
+  },
+  "settings.language": {
+    "message": "Language"
+  },
+  "settings.languageHint": {
+    "message": "Automatically follows your browser unless set."
+  },
+  "settings.system": {
+    "message": "System"
+  },
+  "settings.dark": {
+    "message": "Dark"
+  },
+  "settings.light": {
+    "message": "Light"
+  },
+  "settings.auto": {
+    "message": "Auto"
+  },
+  "settings.excluded": {
+    "message": "Never group these sites"
+  },
+  "settings.excludedHint": {
+    "message": "One host per line. Wildcards like *.example.com work."
+  },
+  "settings.addDomain": {
+    "message": "Add a host, e.g. mail.google.com"
+  },
+  "settings.add": {
+    "message": "Add"
+  },
+  "settings.remove": {
+    "message": "Remove"
+  },
+  "settings.rulesSoon": {
+    "message": "Domain groups (putting several sites in one group) arrive in v0.3."
+  },
+  "settings.version": {
+    "message": "Version"
+  },
+  "settings.capabilities": {
+    "message": "Browser capabilities"
+  },
+  "settings.capsOk": {
+    "message": "Native tab groups available"
+  },
+  "settings.capsMissing": {
+    "message": "Missing: {list}"
+  },
+  "settings.privacy": {
+    "message": "Privacy"
+  },
+  "settings.privacyHint": {
+    "message": "No network requests, no analytics, no host permissions. Only tab metadata stays on this device."
+  },
+  "settings.project": {
+    "message": "Source and issues"
+  },
+  "settings.footer": {
+    "message": "GPL-3.0-only · made for people with too many tabs"
+  },
+  "settings.none": {
+    "message": "None yet."
+  },
+  "settings.invalidHost": {
+    "message": "That does not look like a host."
+  }
+}

@@ -1,0 +1,56 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Huddler</title>
+    <link rel="stylesheet" href="../css/foundation.css" />
+    <link rel="stylesheet" href="../css/components.css" />
+    <link rel="stylesheet" href="../css/popup.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="app-header">
+        <div class="brand">
+          <svg class="brand-mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true">
+            <rect x="6" y="8" width="16" height="5" rx="2.5" fill="currentColor" opacity="0.55" />
+            <rect x="9" y="14" width="17" height="5" rx="2.5" fill="currentColor" opacity="0.8" />
+            <rect x="6" y="20" width="14" height="5" rx="2.5" fill="var(--support)" />
+            <circle cx="24.5" cy="22.5" r="2.5" fill="var(--accent-strong)" />
+          </svg>
+          <span class="brand-name">Huddler</span>
+        </div>
+        <button id="open-settings" class="icon-btn" type="button" data-i18n-aria-label="popup.settings"></button>
+      </header>
+
+      <main class="app-main">
+        <section class="card hero">
+          <h1 id="hero-title" class="hero-title">Huddler</h1>
+          <p id="hero-hint" class="hero-hint"></p>
+          <div class="hero-actions">
+            <button id="huddle" class="btn btn-primary" type="button" data-i18n="popup.huddle"></button>
+            <button id="preview-toggle" class="btn btn-secondary" type="button" data-i18n="popup.preview"></button>
+          </div>
+        </section>
+
+        <section id="preview" class="card preview" hidden>
+          <div class="section-title" data-i18n="popup.preview"></div>
+          <ul id="preview-list" class="preview-list"></ul>
+          <p id="preview-empty" class="empty-state" data-i18n="popup.noWork"></p>
+        </section>
+
+        <section id="banner" class="banner" data-tone="error" hidden></section>
+
+        <div class="dont-row">
+          <button id="dont-group" class="btn btn-ghost" type="button" data-i18n="popup.dontGroup"></button>
+        </div>
+      </main>
+
+      <footer class="app-footer">
+        <span id="counts" class="muted"></span>
+        <span id="version" class="muted"></span>
+      </footer>
+    </div>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

@@ -1,0 +1,25 @@
+{
+  "name": "huddler",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Native tab groups, kept tidy — a browser extension.",
+  "type": "module",
+  "license": "GPL-3.0-only",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "vitest --run",
+    "test:watch": "vitest",
+    "dev": "node scripts/build.js --watch",
+    "build": "node scripts/build.js",
+    "build:chrome": "node scripts/build.js --browser=chrome",
+    "build:firefox": "node scripts/build.js --browser=firefox",
+    "icons": "node scripts/icons.js"
+  },
+  "devDependencies": {
+    "archiver": "^8.0.0",
+    "crx": "^5.0.1",
+    "vitest": "^4.1.12"
+  }
+}

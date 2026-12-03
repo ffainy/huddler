@@ -1,0 +1,135 @@
+body {
+  width: 320px;
+  min-height: 220px;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px var(--space-1) var(--space-2);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--accent);
+}
+
+.brand-mark {
+  display: block;
+}
+
+.brand-name {
+  color: var(--text);
+  font-size: var(--text-md);
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+.app-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgb(var(--accent-rgb) / 0.16), transparent 60%),
+    var(--surface-card);
+}
+
+.hero-title {
+  font-size: var(--text-lg);
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.hero-hint {
+  font-size: var(--text-sm);
+  color: var(--text-dim);
+}
+
+.hero-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.hero-actions .btn-primary {
+  flex: 1;
+}
+
+.preview {
+  padding: var(--space-3) var(--space-4);
+}
+
+.preview .section-title {
+  margin-bottom: var(--space-2);
+}
+
+.preview-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.preview-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 5px 0;
+  font-size: var(--text-sm);
+}
+
+.preview-dot {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.preview-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preview-meta {
+  flex: 0 0 auto;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.dont-row {
+  display: flex;
+  justify-content: flex-start;
+  padding: 0 var(--space-1);
+}
+
+.app-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-1) 0;
+  border-top: 1px solid var(--border);
+  margin-top: var(--space-1);
+  font-size: var(--text-xs);
+}

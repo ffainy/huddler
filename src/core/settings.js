@@ -1,0 +1,99 @@
+/**
+ * Settings schema v1. Pure: no storage access here (see background/controller.js).
+ */
+export const SCHEMA_VERSION = 1;
+
+export const DEFAULT_SETTINGS = {
+  schemaVersion: 1,
+  general: {
+    autoGroup: false,
+    scope: 'window',
+    includePinned: false,
+    minGroupSize: 2,
+    debounceMs: 400,
+    triggers: { created: true, updated: true, moved: true, activated: false },
+  },
+  grouping: {
+    strategyId: 'domain',
+    normalization: 'registrableDomain',
+    stripWww: true,
+    colorMode: 'deterministic',
+    fixedColor: 'blue',
+    collapseNewGroups: false,
+    sortMode: 'none',
+  },
+  rules: { excludedDomains: [], excludedUrlPrefixes: [], domainGroups: [], custom: [] },
+  appearance: { theme: 'system', language: 'auto' },
+  meta: { installedAt: 0, lastMigration: 1 },
+};
+
+function isObject(value) {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function mergeKnown(defaults, source) {
+  const out = Array.isArray(defaults) ? [] : {};
+  if (Array.isArray(defaults)) {
+    if (Array.isArray(source)) return source.slice();
+  }
+  for (const key of Object.keys(defaults)) {
+    const def = defaults[key];
+    const value = isObject(source) ? source[key] : undefined;
+    if (isObject(def)) out[key] = mergeKnown(def, value);
+    else out[key] = value === undefined ? def : value;
+  }
+  return out;
+}
+
+function clamp(value, min, max, fallback) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+function stringArray(value) {
+  return Array.isArray(value) ? value.filter((v) => typeof v === 'string' && v.trim()).map((v) => v.trim()) : [];
+}
+
+/** Merge stored settings over defaults and sanitise every field. */
+export function normalizeSettings(stored) {
+  const merged = mergeKnown(DEFAULT_SETTINGS, isObject(stored) ? stored : {});
+  const s = {
+    ...merged,
+    schemaVersion: SCHEMA_VERSION,
+    general: {
+      ...merged.general,
+      autoGroup: Boolean(merged.general.autoGroup),
+      scope: merged.general.scope === 'all' ? 'all' : 'window',
+      includePinned: Boolean(merged.general.includePinned),
+      minGroupSize: clamp(merged.general.minGroupSize, 2, 5, 2),
+      debounceMs: clamp(merged.general.debounceMs, 200, 1500, 400),
+      triggers: {
+        created: Boolean(merged.general.triggers.created),
+        updated: Boolean(merged.general.triggers.updated),
+        moved: Boolean(merged.general.triggers.moved),
+        activated: Boolean(merged.general.triggers.activated),
+      },
+    },
+    grouping: {
+      ...merged.grouping,
+      normalization: merged.grouping.normalization === 'hostname' ? 'hostname' : 'registrableDomain',
+      stripWww: Boolean(merged.grouping.stripWww),
+      colorMode: merged.grouping.colorMode === 'fixed' ? 'fixed' : 'deterministic',
+      collapseNewGroups: Boolean(merged.grouping.collapseNewGroups),
+      sortMode: 'none',
+    },
+    rules: {
+      excludedDomains: stringArray(merged.rules.excludedDomains),
+      excludedUrlPrefixes: stringArray(merged.rules.excludedUrlPrefixes),
+      domainGroups: Array.isArray(merged.rules.domainGroups) ? merged.rules.domainGroups : [],
+      custom: Array.isArray(merged.rules.custom) ? merged.rules.custom : [],
+    },
+    appearance: {
+      theme: ['system', 'dark', 'light'].includes(merged.appearance.theme) ? merged.appearance.theme : 'system',
+      language: ['auto', 'en', 'zh_CN'].includes(merged.appearance.language) ? merged.appearance.language : 'auto',
+    },
+    meta: { ...merged.meta },
+  };
+  return s;
+}

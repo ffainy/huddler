@@ -1,0 +1,107 @@
+import { describe, expect, it } from 'vitest';
+import { plan } from '../src/core/planner.js';
+import { normalizeSettings } from '../src/core/settings.js';
+import { tab } from './helpers/fake-browser.js';
+
+function settings(overrides = {}) {
+  return normalizeSettings(overrides);
+}
+
+describe('plan', () => {
+  it('groups tabs of the same site', () => {
+    const tabs = [
+      tab(1, 'https://github.com/a'),
+      tab(2, 'https://github.com/b'),
+      tab(3, 'https://example.com/'),
+    ];
+    const result = plan({ windowId: 1, tabs, groups: [], settings: settings() });
+    expect(result.plans).toHaveLength(1);
+    expect(result.plans[0].title).toBe('github.com');
+    expect(result.plans[0].tabIds).toEqual([1, 2]);
+    expect(result.plans[0].create).toBe(true);
+    expect(result.skipped['too-few']).toBe(1);
+  });
+
+  it('groups subdomains under the registrable domain', () => {
+    const tabs = [tab(1, 'https://docs.github.com/a'), tab(2, 'https://gist.github.com/b')];
+    const result = plan({ windowId: 1, tabs, groups: [], settings: settings() });
+    expect(result.plans[0].key).toBe('github.com');
+    expect(result.plans[0].tabIds).toEqual([1, 2]);
+  });
+
+  it('skips pinned, internal and excluded tabs', () => {
+    const tabs = [
+      tab(1, 'https://a.example.com/', { pinned: true }),
+      tab(2, 'chrome://extensions'),
+      tab(3, 'https://blocked.test/one'),
+      tab(4, 'https://blocked.test/two'),
+    ];
+    const result = plan({
+      windowId: 1,
+      tabs,
+      groups: [],
+      settings: settings({ rules: { excludedDomains: ['blocked.test'] } }),
+    });
+    expect(result.plans).toHaveLength(0);
+    expect(result.skipped.pinned).toBe(1);
+    expect(result.skipped.ungroupable).toBe(1);
+    expect(result.skipped.excluded).toBe(2);
+  });
+
+  it('never pulls tabs out of an existing group', () => {
+    const tabs = [tab(1, 'https://github.com/a'), tab(2, 'https://github.com/b', { groupId: 7 })];
+    const result = plan({ windowId: 1, tabs, groups: [{ id: 7, title: 'Read later', color: 'blue' }], settings: settings() });
+    expect(result.plans).toHaveLength(0);
+    expect(result.skipped['already-grouped']).toBe(1);
+  });
+
+  it('reuses a group with the same title instead of creating one', () => {
+    const tabs = [tab(1, 'https://github.com/a'), tab(2, 'https://github.com/b')];
+    const groups = [{ id: 4, title: 'github.com', color: 'red' }];
+    const result = plan({ windowId: 1, tabs, groups, settings: settings() });
+    expect(result.plans[0].targetGroupId).toBe(4);
+    expect(result.plans[0].create).toBe(false);
+    expect(result.plans[0].color).toBe('red');
+  });
+
+  it('keeps the existing color when joining a group by title', () => {
+    const tabs = [tab(1, 'https://example.com/b'), tab(2, 'https://example.com/c')];
+    const groups = [{ id: 8, title: 'example.com', color: 'blue' }];
+    const result = plan({ windowId: 1, tabs, groups, settings: settings() });
+    expect(result.plans[0].targetGroupId).toBe(8);
+    expect(result.plans[0].color).toBe('blue');
+    expect(result.plans[0].create).toBe(false);
+  });
+
+  it('starts a new group when no existing group carries the same title', () => {
+    const tabs = [tab(1, 'https://example.com/b'), tab(2, 'https://example.com/c')];
+    const groups = [{ id: 8, title: 'Reading', color: 'blue' }];
+    const result = plan({ windowId: 1, tabs, groups, settings: settings() });
+    expect(result.plans[0].targetGroupId).toBe(-1);
+    expect(result.plans[0].create).toBe(true);
+  });
+
+  it('produces a stable order-independent signature', () => {
+    const a = plan({
+      windowId: 1,
+      tabs: [tab(1, 'https://a.com/'), tab(2, 'https://a.com/x'), tab(3, 'https://b.com/'), tab(4, 'https://b.com/y')],
+      groups: [],
+      settings: settings(),
+    });
+    const b = plan({
+      windowId: 1,
+      tabs: [tab(3, 'https://b.com/'), tab(4, 'https://b.com/y'), tab(1, 'https://a.com/'), tab(2, 'https://a.com/x')],
+      groups: [],
+      settings: settings(),
+    });
+    expect(a.signature).toBe(b.signature);
+    expect(a.signature).not.toBe('');
+  });
+
+  it('respects the minimum group size', () => {
+    const tabs = [tab(1, 'https://a.com/'), tab(2, 'https://a.com/x'), tab(3, 'https://b.com/')];
+    const result = plan({ windowId: 1, tabs, groups: [], settings: settings({ general: { minGroupSize: 3 } }) });
+    expect(result.plans).toHaveLength(0);
+    expect(result.skipped['too-few']).toBe(3);
+  });
+});

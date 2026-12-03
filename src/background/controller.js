@@ -1,0 +1,200 @@
+import { normalizeSettings } from '../core/settings.js';
+import { detectCapabilities, unsupportedReason } from '../core/capability.js';
+import { reconcile } from '../core/reconcile.js';
+import { plan, summarize } from '../core/planner.js';
+import { log, warn } from '../util/log.js';
+
+const SETTINGS_KEY = 'settings';
+
+async function snapshot(api, windowId) {
+  const tabs = await api.tabs.query({ windowId });
+  const groups = await api.tabGroups.query({ windowId });
+  return { tabs, groups };
+}
+
+export function createController(api) {
+  let settings = normalizeSettings(null);
+  const lastSignature = new Map();
+  const timers = new Map();
+  let applying = false;
+
+  async function load() {
+    const stored = await api.storage.local.get(SETTINGS_KEY);
+    const raw = stored && stored[SETTINGS_KEY];
+    settings = normalizeSettings(raw);
+    if (!raw) {
+      settings.meta.installedAt = Date.now();
+      await api.storage.local.set({ [SETTINGS_KEY]: settings });
+    }
+    return settings;
+  }
+
+  function schedule(windowId, mode, delay) {
+    if (typeof windowId !== 'number') return;
+    const previous = timers.get(windowId);
+    if (previous) clearTimeout(previous);
+    const wait = typeof delay === 'number' ? delay : settings.general.debounceMs;
+    timers.set(windowId, setTimeout(() => {
+      timers.delete(windowId);
+      run(windowId, mode || 'auto');
+    }, wait));
+  }
+
+  async function run(windowId, mode) {
+    if (applying) {
+      schedule(windowId, mode, 250);
+      return null;
+    }
+    applying = true;
+    try {
+      const result = await reconcile({
+        windowId,
+        api,
+        settings,
+        lastSignature: lastSignature.get(windowId) || '',
+        mode,
+      });
+      lastSignature.set(windowId, result.planSet.signature);
+      if (result.report && result.report.errors.length) warn('apply errors', result.report.errors);
+      return result;
+    } catch (error) {
+      warn('reconcile failed', error);
+      return null;
+    } finally {
+      applying = false;
+    }
+  }
+
+  function shouldAutoRun() {
+    return settings.general.autoGroup;
+  }
+
+  function onTabChanged(tab) {
+    if (!shouldAutoRun()) return;
+    if (!tab || typeof tab.windowId !== 'number') return;
+    schedule(tab.windowId, 'auto');
+  }
+
+  function register() {
+    api.tabs.onCreated.addListener((tab) => onTabChanged(tab));
+    api.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+      if (changeInfo && changeInfo.url) onTabChanged(tab);
+    });
+    api.tabs.onMoved.addListener((tabId, info) => {
+      if (!shouldAutoRun() || !settings.general.triggers.moved) return;
+      schedule(info && info.windowId, 'auto');
+    });
+    api.tabs.onAttached.addListener((tabId, info) => {
+      if (!shouldAutoRun()) return;
+      schedule(info && info.newWindowId, 'auto');
+    });
+    api.tabs.onDetached.addListener((tabId, info) => {
+      if (!shouldAutoRun()) return;
+      schedule(info && info.oldWindowId, 'auto');
+    });
+    api.windows.onRemoved.addListener((windowId) => {
+      lastSignature.delete(windowId);
+      const timer = timers.get(windowId);
+      if (timer) clearTimeout(timer);
+      timers.delete(windowId);
+    });
+    api.storage.onChanged.addListener((changes, area) => {
+      if (area !== 'local' || !changes || !changes[SETTINGS_KEY]) return;
+      settings = normalizeSettings(changes[SETTINGS_KEY].newValue);
+      log('settings updated');
+    });
+
+    api.runtime.onMessage.addListener((message, sender, sendResponse) => {
+      handleMessage(message).then(
+        (value) => sendResponse(value),
+        (error) => sendResponse({ error: error && error.message ? error.message : String(error) }),
+      );
+      return true;
+    });
+
+    log('registered');
+  }
+
+  async function currentWindowId(fallback) {
+    if (typeof fallback === 'number') return fallback;
+    try {
+      const win = await api.windows.getLastFocused({ windowTypes: ['normal'] });
+      return win && typeof win.id === 'number' ? win.id : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  async function readState(windowId) {
+    const { tabs, groups } = await snapshot(api, windowId);
+    const planned = plan({ windowId, tabs, groups, settings });
+    const preview = summarize(planned);
+    const ungrouped = tabs.filter((t) => typeof t.groupId !== 'number' || t.groupId === -1).length;
+    return {
+      windowId,
+      tabCount: tabs.length,
+      groupCount: groups.length,
+      ungroupedCount: ungrouped,
+      preview,
+      capabilities: detectCapabilities(api),
+      settings,
+    };
+  }
+
+  async function handleMessage(message) {
+    const type = message && message.type;
+    const caps = detectCapabilities(api);
+    const unsupported = unsupportedReason(caps);
+
+    if (type === 'ping') return { ok: true, version: api.runtime.getManifest().version };
+
+    if (type === 'get-settings') return { settings };
+
+    if (type === 'save-settings') {
+      settings = normalizeSettings(message.settings);
+      await api.storage.local.set({ [SETTINGS_KEY]: settings });
+      return { settings };
+    }
+
+    if (type === 'exclude-host') {
+      const host = String(message.host || '').trim().toLowerCase();
+      if (host && !settings.rules.excludedDomains.includes(host)) {
+        settings.rules.excludedDomains = settings.rules.excludedDomains.concat(host);
+        await api.storage.local.set({ [SETTINGS_KEY]: settings });
+      }
+      return { settings };
+    }
+
+    if (type === 'get-state') {
+      const windowId = await currentWindowId(message.windowId);
+      if (typeof windowId !== 'number') return { error: 'no-window', unsupported };
+      const state = await readState(windowId);
+      return { ...state, unsupported };
+    }
+
+    if (type === 'preview') {
+      const windowId = await currentWindowId(message.windowId);
+      if (typeof windowId !== 'number') return { error: 'no-window', unsupported };
+      const state = await readState(windowId);
+      return { preview: state.preview, unsupported };
+    }
+
+    if (type === 'huddle') {
+      const windowId = await currentWindowId(message.windowId);
+      if (typeof windowId !== 'number') return { error: 'no-window', unsupported };
+      if (unsupported) return { error: unsupported, unsupported };
+      const result = await run(windowId, 'manual');
+      if (!result) return { error: 'run-failed', unsupported };
+      return {
+        preview: summarize(result.planSet),
+        report: result.report,
+        unchanged: result.unchanged,
+        unsupported,
+      };
+    }
+
+    return { error: 'unknown-message' };
+  }
+
+  return { load, register, run, schedule, getSettings: () => settings, handleMessage };
+}

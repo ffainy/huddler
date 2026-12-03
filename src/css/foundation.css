@@ -1,0 +1,182 @@
+/* Design tokens inherited from Glimpser (docs/UI.md section 2). Do not invent colors here; change Glimpser first. */
+:root {
+  color-scheme: light dark;
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, "Noto Sans SC", sans-serif;
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-base: 13px;
+  --text-md: 14px;
+  --text-lg: 16px;
+  --text-xl: 20px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-pill: 999px;
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --motion-fast: 120ms;
+  --motion-base: 180ms;
+  --motion-slow: 320ms;
+  --group-grey: #9aa0a6;
+  --group-blue: #1a73e8;
+  --group-red: #d93025;
+  --group-yellow: #f9ab00;
+  --group-green: #1e8e3e;
+  --group-pink: #d01884;
+  --group-purple: #9334e6;
+  --group-cyan: #007b83;
+  --group-orange: #fa903e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1a1f1c;
+    --surface: rgb(255 255 255 / 0.03);
+    --surface-card: rgb(36 47 41 / 0.92);
+    --surface-raised: #2c3731;
+    --surface-sunken: #1d2320;
+    --border: rgb(219 239 228 / 0.1);
+    --border-strong: rgb(219 239 228 / 0.18);
+    --text: rgb(233 243 238 / 0.94);
+    --text-dim: rgb(178 196 186 / 0.86);
+    --text-muted: #8ea297;
+    --accent-rgb: 192 217 204;
+    --accent: rgb(var(--accent-rgb));
+    --accent-strong: #eaf6f0;
+    --accent-contrast: rgb(23 33 28);
+    --support: #e3ae51;
+    --support-text: #f1c880;
+    --danger: #f27a7a;
+    --success: #8fcf9b;
+    --ring: rgb(192 217 204 / 0.55);
+    --inset-highlight: rgb(255 255 255 / 0.06);
+    --shadow-card: 0 18px 40px rgb(5 9 7 / 0.34);
+  }
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f8f1e4;
+    --surface: rgb(62 52 74 / 0.04);
+    --surface-card: rgb(255 252 246 / 0.92);
+    --surface-raised: #fffdf9;
+    --surface-sunken: #fffdf9;
+    --border: rgb(62 52 74 / 0.12);
+    --border-strong: rgb(62 52 74 / 0.2);
+    --text: rgb(46 39 54 / 0.94);
+    --text-dim: rgb(95 86 104 / 0.88);
+    --text-muted: #756a80;
+    --accent-rgb: 91 81 105;
+    --accent: rgb(var(--accent-rgb));
+    --accent-strong: #3d3649;
+    --accent-contrast: rgb(255 252 246);
+    --support: #d99a4a;
+    --support-text: #9a5612;
+    --danger: #b3403f;
+    --success: #3f7a52;
+    --ring: rgb(91 81 105 / 0.7);
+    --inset-highlight: rgb(255 255 255 / 0.78);
+    --shadow-card: 0 16px 40px rgb(82 61 38 / 0.12);
+  }
+}
+
+:root[data-theme='dark'] {
+  --bg: #1a1f1c;
+  --surface: rgb(255 255 255 / 0.03);
+  --surface-card: rgb(36 47 41 / 0.92);
+  --surface-raised: #2c3731;
+  --surface-sunken: #1d2320;
+  --border: rgb(219 239 228 / 0.1);
+  --border-strong: rgb(219 239 228 / 0.18);
+  --text: rgb(233 243 238 / 0.94);
+  --text-dim: rgb(178 196 186 / 0.86);
+  --text-muted: #8ea297;
+  --accent-rgb: 192 217 204;
+  --accent: rgb(var(--accent-rgb));
+  --accent-strong: #eaf6f0;
+  --accent-contrast: rgb(23 33 28);
+  --support: #e3ae51;
+  --support-text: #f1c880;
+  --danger: #f27a7a;
+  --success: #8fcf9b;
+  --ring: rgb(192 217 204 / 0.55);
+  --inset-highlight: rgb(255 255 255 / 0.06);
+  --shadow-card: 0 18px 40px rgb(5 9 7 / 0.34);
+}
+
+:root[data-theme='light'] {
+  --bg: #f8f1e4;
+  --surface: rgb(62 52 74 / 0.04);
+  --surface-card: rgb(255 252 246 / 0.92);
+  --surface-raised: #fffdf9;
+  --surface-sunken: #fffdf9;
+  --border: rgb(62 52 74 / 0.12);
+  --border-strong: rgb(62 52 74 / 0.2);
+  --text: rgb(46 39 54 / 0.94);
+  --text-dim: rgb(95 86 104 / 0.88);
+  --text-muted: #756a80;
+  --accent-rgb: 91 81 105;
+  --accent: rgb(var(--accent-rgb));
+  --accent-strong: #3d3649;
+  --accent-contrast: rgb(255 252 246);
+  --support: #d99a4a;
+  --support-text: #9a5612;
+  --danger: #b3403f;
+  --success: #3f7a52;
+  --ring: rgb(91 81 105 / 0.7);
+  --inset-highlight: rgb(255 255 255 / 0.78);
+  --shadow-card: 0 16px 40px rgb(82 61 38 / 0.12);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

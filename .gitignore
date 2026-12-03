@@ -1,0 +1,27 @@
+# editors / local tooling
+.vscode/
+.kiro/
+
+# secrets (signing keys, store credentials)
+.secret/
+
+# scratch space: probes, screenshots, visual lab
+_temp/
+
+# agent workspace state
+.dsh-meow/
+.dsh-ops/
+
+# local-only notes (see DEFERRED.md)
+DEFERRED.md
+.github/release-notes.md
+
+# dependencies
+node_modules/
+
+# build output
+dist/
+
+# OS noise
+.DS_Store
+Thumbs.db

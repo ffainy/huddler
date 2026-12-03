@@ -1,0 +1,230 @@
+{
+  "extName": {
+    "message": "Huddler"
+  },
+  "extDescription": {
+    "message": "原生标签组，自动理整齐。一键把同站点的标签页抱成一团。"
+  },
+  "actionTitle": {
+    "message": "Huddler — 原生标签组整理"
+  },
+  "popup.tabs": {
+    "message": "标签页"
+  },
+  "popup.groups": {
+    "message": "分组"
+  },
+  "popup.readyTitle": {
+    "message": "{count} 组可以抱团"
+  },
+  "popup.readyHint": {
+    "message": "只整理已经打开的页面，不关标签，不搬已有分组。"
+  },
+  "popup.doneTitle": {
+    "message": "都抱好了"
+  },
+  "popup.doneHint": {
+    "message": "当前打开的标签页已经在合适的分组里。"
+  },
+  "popup.few": {
+    "message": "再多开几个标签页吧"
+  },
+  "popup.fewHint": {
+    "message": "至少需要同一个站点的两个标签页才能抱团。"
+  },
+  "popup.unsupported": {
+    "message": "这个浏览器不支持原生标签组"
+  },
+  "popup.unsupportedHint": {
+    "message": "Huddler 需要 tabGroups API（Firefox 142+ 或 Chrome 116+）。"
+  },
+  "popup.huddle": {
+    "message": "抱团整理"
+  },
+  "popup.huddling": {
+    "message": "正在抱团…"
+  },
+  "popup.preview": {
+    "message": "先看一眼"
+  },
+  "popup.hidePreview": {
+    "message": "收起预览"
+  },
+  "popup.noWork": {
+    "message": "暂时没有可整理的标签页。"
+  },
+  "popup.dontGroup": {
+    "message": "不要整理这个站点"
+  },
+  "popup.excluded": {
+    "message": "这个站点已排除"
+  },
+  "popup.settings": {
+    "message": "设置"
+  },
+  "popup.create": {
+    "message": "新建 · {count}"
+  },
+  "popup.join": {
+    "message": "加入 · {count}"
+  },
+  "popup.error": {
+    "message": "中途停了一下，标签页没有任何损失。"
+  },
+  "popup.counts": {
+    "message": "{tabs} 个标签页 · {groups} 个分组"
+  },
+  "settings.title": {
+    "message": "Huddler 设置"
+  },
+  "settings.general": {
+    "message": "常规"
+  },
+  "settings.grouping": {
+    "message": "分组"
+  },
+  "settings.appearance": {
+    "message": "外观"
+  },
+  "settings.rules": {
+    "message": "规则"
+  },
+  "settings.about": {
+    "message": "关于"
+  },
+  "settings.save": {
+    "message": "保存"
+  },
+  "settings.reset": {
+    "message": "重置"
+  },
+  "settings.saved": {
+    "message": "已保存"
+  },
+  "settings.unsaved": {
+    "message": "有未保存的改动"
+  },
+  "settings.autoGroup": {
+    "message": "自动分组"
+  },
+  "settings.autoGroupHint": {
+    "message": "v0.2 才上线。现在在弹窗里点一下就好。"
+  },
+  "settings.includePinned": {
+    "message": "包含固定标签页"
+  },
+  "settings.includePinnedHint": {
+    "message": "默认不动固定标签页。"
+  },
+  "settings.minGroupSize": {
+    "message": "最小分组"
+  },
+  "settings.minGroupSizeHint": {
+    "message": "达到这个数量才建组。"
+  },
+  "settings.normalization": {
+    "message": "分组依据"
+  },
+  "settings.normalizationHint": {
+    "message": "地址里哪一段算同一个站点。"
+  },
+  "settings.normalizationHostname": {
+    "message": "主机名"
+  },
+  "settings.normalizationRegistrable": {
+    "message": "站点（eTLD+1）"
+  },
+  "settings.stripWww": {
+    "message": "忽略 www."
+  },
+  "settings.stripWwwHint": {
+    "message": "把 www.example.com 和 example.com 当成同一个站点。"
+  },
+  "settings.colorMode": {
+    "message": "分组颜色"
+  },
+  "settings.colorModeHint": {
+    "message": "按站点取色时，同一个站点永远同一个颜色。"
+  },
+  "settings.deterministic": {
+    "message": "按站点"
+  },
+  "settings.fixed": {
+    "message": "固定颜色"
+  },
+  "settings.color": {
+    "message": "颜色"
+  },
+  "settings.theme": {
+    "message": "主题"
+  },
+  "settings.themeHint": {
+    "message": "跟随系统，或强制一种。"
+  },
+  "settings.language": {
+    "message": "语言"
+  },
+  "settings.languageHint": {
+    "message": "默认跟随浏览器。"
+  },
+  "settings.system": {
+    "message": "跟随系统"
+  },
+  "settings.dark": {
+    "message": "深色"
+  },
+  "settings.light": {
+    "message": "浅色"
+  },
+  "settings.auto": {
+    "message": "自动"
+  },
+  "settings.excluded": {
+    "message": "这些站点不参与分组"
+  },
+  "settings.excludedHint": {
+    "message": "每行一个主机名，支持 *.example.com 这种通配。"
+  },
+  "settings.addDomain": {
+    "message": "添加主机名，例如 mail.google.com"
+  },
+  "settings.add": {
+    "message": "添加"
+  },
+  "settings.remove": {
+    "message": "移除"
+  },
+  "settings.rulesSoon": {
+    "message": "域名合组（把几个站点放进同一个分组）v0.3 再来。"
+  },
+  "settings.version": {
+    "message": "版本"
+  },
+  "settings.capabilities": {
+    "message": "浏览器能力"
+  },
+  "settings.capsOk": {
+    "message": "原生标签组可用"
+  },
+  "settings.capsMissing": {
+    "message": "缺少：{list}"
+  },
+  "settings.privacy": {
+    "message": "隐私"
+  },
+  "settings.privacyHint": {
+    "message": "不联网、不统计、不要 host 权限。标签页信息只留在本机。"
+  },
+  "settings.project": {
+    "message": "源码与问题反馈"
+  },
+  "settings.footer": {
+    "message": "GPL-3.0-only · 为标签页太多的人做的"
+  },
+  "settings.none": {
+    "message": "还没有。"
+  },
+  "settings.invalidHost": {
+    "message": "这看起来不像主机名。"
+  }
+}
