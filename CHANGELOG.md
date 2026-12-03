@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- core: auto-group new tabs into same-site groups
 - ui: align popup and settings with Glimpser
 
 ## [0.1.0] - 2026-12-03
