@@ -17,6 +17,7 @@ function createEvent() {
 
 export function createFakeBrowser(initial = {}) {
   let nextGroupId = 1;
+  let focusedWindowId = typeof initial.focusedWindowId === 'number' ? initial.focusedWindowId : 1;
   const tabs = (initial.tabs || []).map((tab, index) => ({ ...tab, index }));
   const groups = (initial.groups || []).map((group) => ({ ...group }));
   const store = { ...(initial.storage || {}) };
@@ -30,6 +31,7 @@ export function createFakeBrowser(initial = {}) {
     activated: createEvent(),
     removed: createEvent(),
     windowRemoved: createEvent(),
+    focusChanged: createEvent(),
     storageChanged: createEvent(),
     message: createEvent(),
   };
@@ -114,9 +116,10 @@ export function createFakeBrowser(initial = {}) {
     },
     windows: {
       async getLastFocused() {
-        return { id: 1 };
+        return { id: focusedWindowId };
       },
       onRemoved: events.windowRemoved,
+      onFocusChanged: events.focusChanged,
     },
   };
 
@@ -128,7 +131,12 @@ export function createFakeBrowser(initial = {}) {
   api.tabs.onActivated = events.activated;
   api.tabs.onRemoved = events.removed;
 
-  return { api, tabs, groups, calls, store, events, emit };
+  function focusWindow(windowId) {
+    focusedWindowId = windowId;
+    emit('focusChanged', windowId);
+  }
+
+  return { api, tabs, groups, calls, store, events, emit, focusWindow };
 }
 
 export function tab(id, url, extra = {}) {

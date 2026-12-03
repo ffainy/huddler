@@ -145,6 +145,7 @@
 - 分组设置一个对象、一个 key → 保存是单次 `storage.set`，不会出现半套配置。
 - 未知字段在 normalize 时丢弃（简化）；新增字段一律带默认值，旧版本读到新字段不受影响。
 - 默认 `autoGroup: false`：先让用户手动建立信任（P3/P4）。
+- 默认 `scope: "window"`：自动整理只处理当前聚焦窗口，切到其它窗口时补整理；`"all"` 恢复旧的全窗口行为。计划始终按单一 `windowId` 生成，跨窗口不会并组。
 - `domainGroups` 是**产品功能不是策略**：它不新增 GroupingStrategy，只改变 domain 策略里 `key/title` 的生成方式。合组与自定义规则同版（v0.3）落地，但仍保持两个独立概念：合组管"域名归属"，规则管"内容意图"。
 
 ## 5. 引擎流程
@@ -316,6 +317,8 @@ applier 不再查询浏览器：成员归属来自 planner 的同一份快照，
 - 每个窗口一个 timer；新事件清掉旧 timer，trailing edge 执行一次（`debounceMs`，默认 400ms）。
 - `applying` 标志全局唯一：apply 期间来的请求不丢弃，而是 250ms 后再排一次。
 - 同一时刻最多一个 reconcile；`lastSignature` 按窗口记录。
+- 自动触发先过 `maybeSchedule`：`scope: "window"` 时只有事件所属窗口正是当前聚焦窗口才排程；`scope: "all"` 直接排程。手动 Huddle 不受 scope 限制。
+- 切回某个窗口由 `windows.onFocusChanged` 补一次整理（仅 `scope: "window"`），避免后台窗口永远不被整理。
 - 监听器只注册一次、常驻；triggers 在回调里判断，不做动态 add/remove。
 - 设置变化：重读设置、清空所有签名；若自动分组刚被打开，或单例自动解散刚开启，对当前窗口立即整理一次。
 
@@ -331,6 +334,7 @@ applier 不再查询浏览器：成员归属来自 planner 的同一份快照，
 | `tabs.onAttached` / `onDetached` | ✅ | 跨窗口移动；两个窗口各排一次 |
 | `tabs.onActivated` | ❌ | 默认关；开启后切换标签页也会整理 |
 | `tabs.onRemoved` | 仅当单例解散开启 | 关闭 tab 后触发 reconcile；只解散单成员组，不移动其他 tab |
+| `windows.onFocusChanged` | 仅 `scope=window` | 切回某个窗口时补整理；`WINDOW_ID_NONE` (-1) 忽略 |
 | `windows.onRemoved` | 仅清理 | 清理该窗口的 timer 与签名 |
 | `storage.onChanged` | ✅ | 设置热更新；清空签名；自动刚开启时整理当前窗口 |
 | `tabGroups.onUpdated` | — | 不订阅；用户改名/改色不需要回写（I2） |
@@ -439,6 +443,8 @@ Chrome 覆盖：`minimum_chrome_version: "116"`，`background.service_worker: "b
       domain.test.js
       color.test.js
       settings.test.js
+      cleanup.test.js
+      controller.test.js          # 触发、debounce、多窗口 scope
       i18n.test.js                # 两语言 key 齐全
       theme-tokens.test.js        # 解析 CSS，主题 token 对齐 + 组色
 
@@ -484,6 +490,9 @@ Firefox 142 已实测 module 型 background 正常（2026-12-03），无需打�
 
 **ADR-006 registrable domain 用内置后缀表，不引入 PSL。**
 PSL 约 230KB，且需要更新机制；Huddler 的目标用户绝大多数访问常见站点。接口隔离在 `registrableDomain()`，未来可无痛替换为 PSL 子集或运行时下载（后者违反"不联网"，需谨慎）。
+
+**ADR-007 自动整理默认只处理聚焦窗口。**
+所有查询、计划与应用都按 `windowId` 隔离，跨窗口并组在架构上不存在。默认 `scope: "window"` 避免后台窗口被悄悄改动（多显示器、多窗口用户很常见）；需要持续维护所有窗口的用户可切 `scope: "all"`。手动 Huddle 是明确动作，始终不受 scope 限制。
 
 ## 15. 待实测清单（实现 M1 时逐条验证并回填）
 

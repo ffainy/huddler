@@ -93,13 +93,13 @@
     "message": "设置"
   },
   "settings.general": {
-    "message": "常规"
+    "message": "通用"
   },
   "settings.grouping": {
     "message": "分组"
   },
   "settings.groupingNote": {
-    "message": "这些设置只影响新建分组；已有分组的标题、颜色和折叠状态保持原样。"
+    "message": "这些选项只决定新分组长什么样；已经存在的分组不会被改名、改色或折叠。"
   },
   "settings.rules": {
     "message": "规则"
@@ -126,61 +126,85 @@
     "message": "自动分组"
   },
   "settings.autoGroupHint": {
-    "message": "你停手一小会儿后，在后台把同一站点的新标签页收进分组。"
+    "message": "开启后，你停手一小会儿，Huddler 就会自动把同一网站的标签页收进分组。随时可以关掉；已有的分组保持原样。"
+  },
+  "settings.scope": {
+    "message": "整理范围"
+  },
+  "settings.scopeHint": {
+    "message": "当前窗口：只整理你正在使用的窗口，其它窗口等你切过去再整理。所有窗口：每个窗口各自整理。不同窗口的标签页永远不会并进同一个分组。"
+  },
+  "settings.scopeWindow": {
+    "message": "当前窗口"
+  },
+  "settings.scopeAll": {
+    "message": "所有窗口"
   },
   "settings.generalNote": {
-    "message": "只搬还没进组的标签页；已经在任何分组里的标签页都不会被移动。"
+    "message": "自动整理只会移动还没进组的标签页；你手动放进分组的标签页不会被搬走，固定标签页默认也留在原地。"
   },
   "settings.debounce": {
-    "message": "整理延迟"
+    "message": "等待多久再整理"
   },
   "settings.debounceHint": {
-    "message": "标签页变化后等多久再整理。越短反应越快，越长越不容易打断你正在拖来拖去。"
+    "message": "你操作停顿后，等多久才开始整理。时间短反应快，但可能在你还没拖完时就动手；时间长更稳，整理会稍慢一点。"
   },
   "settings.triggersHint": {
-    "message": "自动分组开启时，哪些标签页变化会触发整理；关闭自动分组后这些开关不生效。"
+    "message": "选择哪些操作会触发自动整理。只有开启“自动分组”后这些开关才生效；四个都关掉，Huddler 就不会自动整理。"
   },
   "settings.triggerCreated": {
     "message": "新开标签页"
   },
+  "settings.triggerCreatedHint": {
+    "message": "打开新标签页时整理。比如按 Ctrl+T 新建，或从别的程序点开一个链接。"
+  },
   "settings.triggerUpdated": {
     "message": "标签页跳转"
+  },
+  "settings.triggerUpdatedHint": {
+    "message": "标签页换到新网址时整理。比如在一个标签页里点进另一个页面，地址变了。"
   },
   "settings.triggerMoved": {
     "message": "拖动标签页"
   },
+  "settings.triggerMovedHint": {
+    "message": "拖动标签页改变位置时整理。松手、位置稳定后才开始。"
+  },
   "settings.triggerActivated": {
     "message": "切换标签页"
+  },
+  "settings.triggerActivatedHint": {
+    "message": "切换到另一个标签页时整理。想一切换过去就顺手整理可以打开；觉得打扰就关掉。"
   },
   "settings.includePinned": {
     "message": "包含固定标签页"
   },
   "settings.includePinnedHint": {
-    "message": "固定标签页默认不动。Zen 的 Essentials 也算固定标签页，打开后可能被拉进分组。"
+    "message": "固定标签页（标签栏最左边、带图钉的那些）默认不参与整理。开启后它们也可能被收进分组；Zen 的 Essentials 也算固定标签页。"
   },
   "settings.includePinnedWarning": {
-    "message": "这会把固定标签页和 Zen Essentials 一起纳入，它们可能被移到同站点分组里。"
+    "message": "已开启：固定标签页和 Zen Essentials 可能被移进同站点分组。不确定的话，建议先关掉。"
   },
   "settings.minGroupSize": {
-    "message": "成组门槛"
+    "message": "至少几个才成组"
   },
   "settings.minGroupSizeHint": {
-    "message": "新建组至少需要几个同站点标签页。2 表示两个就能成组；已有同站点组仍可接收单个新标签。"
+    "message": "同一个网站至少有几个标签页，才会为它们新建分组。选 2 就是两个就能成组；自动模式下，如果已经有这个网站的分组，后来新开的单个标签页也能直接并进去。"
   },
   "settings.dissolveSingletons": {
-    "message": "单例自动解散"
+    "message": "只剩一个标签页时自动解散"
   },
   "settings.dissolveSingletonsHint": {
-    "message": "自动整理后，把只剩一个标签页的组解散，手动创建的组也适用。需要开启自动分组，且浏览器支持解散标签页。"
+    "message": "自动整理后，如果某个分组只剩一个标签页，就把它解散，标签页本身保留。你自己建的分组也会被解散。需要开启自动分组，且浏览器支持解散分组。"
   },
   "settings.zenNote": {
-    "message": "Zen 注意：Space 之间没有标准 API 边界，自动分组可能看到其它 Space 的标签页；Essentials 是固定标签页，默认会被跳过。"
+    "message": "关于 Zen：Zen 是 Firefox 的二次开发版本，它的 Space 之间没有统一的标准接口，所以 Huddler 可能看到其它 Space 的标签页；Essentials 属于固定标签页，默认会跳过。建议先在 Zen 里小范围试一下。官网："
   },
   "settings.normalization": {
-    "message": "分组依据"
+    "message": "按什么分到一起"
   },
   "settings.normalizationHint": {
-    "message": "站点：把子域并进 example.com；主机名：docs.example.com 和 example.com 分开算。"
+    "message": "同一个网站的不同子域名怎么算。选“站点”时，docs.example.com 和 example.com 会进同一组；选“主机名”时，它们各自成组。"
   },
   "settings.normalizationHostname": {
     "message": "主机名"
@@ -189,19 +213,19 @@
     "message": "站点"
   },
   "settings.stripWww": {
-    "message": "忽略 www."
+    "message": "忽略 www. 前缀"
   },
   "settings.stripWwwHint": {
-    "message": "把 www.example.com 和 example.com 当成同一个站点。"
+    "message": "开启后，www.example.com 和 example.com 会被当成同一个网站。"
   },
   "settings.colorMode": {
-    "message": "分组颜色"
+    "message": "新分组的颜色"
   },
   "settings.colorModeHint": {
-    "message": "按站点：每个站点固定一色；固定颜色：所有新组都用同一种颜色。"
+    "message": "按网站：同一个网站每次都用同一种颜色，方便一眼认出来。固定颜色：所有新分组都用你选的同一种颜色。"
   },
   "settings.colorHint": {
-    "message": "只用于新建分组；已有分组保留自己的颜色。"
+    "message": "只影响之后新建的分组；已有分组保留原来的颜色。"
   },
   "settings.deterministic": {
     "message": "按站点"
@@ -243,13 +267,13 @@
     "message": "主题"
   },
   "settings.themeHint": {
-    "message": "跟随系统，或强制一种。"
+    "message": "跟随系统：电脑切换深色/浅色模式时，Huddler 自动跟着变。也可以固定成深色或浅色。"
   },
   "settings.language": {
-    "message": "语言"
+    "message": "界面语言"
   },
   "settings.languageHint": {
-    "message": "默认跟随浏览器。"
+    "message": "选择 Huddler 设置页和弹窗使用的语言。“自动”会跟随浏览器。"
   },
   "settings.system": {
     "message": "跟随系统"
@@ -264,13 +288,13 @@
     "message": "自动"
   },
   "settings.excluded": {
-    "message": "这些站点不参与分组"
+    "message": "不参与分组的网站"
   },
   "settings.excludedHint": {
-    "message": "输入主机名后点“添加”；支持 *.example.com 通配。被排除的站点永远不会参与抱团。"
+    "message": "在这里添加网站后，Huddler 不会把它们收进分组。输入域名再点“添加”，例如 mail.google.com；*.example.com 可以匹配它的所有子域名。已经建好的分组不会因此被拆开。"
   },
   "settings.addDomain": {
-    "message": "添加主机名，例如 mail.google.com"
+    "message": "输入域名，例如 mail.google.com"
   },
   "settings.add": {
     "message": "添加"
@@ -279,19 +303,19 @@
     "message": "移除"
   },
   "settings.none": {
-    "message": "还没有。"
+    "message": "还没有添加任何网站。"
   },
   "settings.invalidHost": {
-    "message": "这看起来不像一个主机名。"
+    "message": "这看起来不像一个域名，请检查一下。"
   },
   "settings.rulesSoon": {
-    "message": "域名合组（把几个站点放进同一个分组）v0.3 再来。"
+    "message": "把多个不同网站放进同一个分组的功能，计划在 v0.3 推出。"
   },
   "settings.version": {
     "message": "版本"
   },
   "settings.capabilities": {
-    "message": "浏览器能力"
+    "message": "当前浏览器支持的功能"
   },
   "settings.capGroup": {
     "message": "创建分组"
@@ -315,10 +339,10 @@
     "message": "隐私"
   },
   "settings.privacyHint": {
-    "message": "不发网络请求、不做统计、不要 host 权限。标签页信息不离开这台设备。"
+    "message": "不发网络请求、不做统计，也不需要读取网页内容的权限。标签页信息只留在这台电脑上。"
   },
   "settings.aboutBody": {
-    "message": "Huddler 把同站点的标签页收进浏览器原生分组。一次点击，没有侧边栏，什么都不会被关掉。"
+    "message": "Huddler 把同一网站的标签页收进浏览器自带的分组，让标签栏保持整齐。点一下就能整理，没有侧边栏，也不会关掉任何标签页。"
   },
   "settings.project": {
     "message": "源码与问题反馈"

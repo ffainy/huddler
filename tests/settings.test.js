@@ -35,4 +35,10 @@ describe('normalizeSettings', () => {
     expect(settings.general.includePinned).toBe(true);
     expect(settings.general.dissolveSingletons).toBe(true);
   });
+
+  it('keeps only the two supported tidy scopes', () => {
+    expect(normalizeSettings(undefined).general.scope).toBe('window');
+    expect(normalizeSettings({ general: { scope: 'all' } }).general.scope).toBe('all');
+    expect(normalizeSettings({ general: { scope: 'everywhere' } }).general.scope).toBe('window');
+  });
 });

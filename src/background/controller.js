@@ -41,6 +41,25 @@ export function createController(api) {
     }, wait));
   }
 
+  /**
+   * Auto runs are window-scoped by default: a background window is tidied
+   * only after the user switches to it. scope=all restores the old
+   * every-window behaviour. Manual huddles bypass this on purpose.
+   */
+  function maybeSchedule(windowId, mode, delay) {
+    if (!shouldAutoRun() || typeof windowId !== 'number') return;
+    if (settings.general.scope === 'all') {
+      schedule(windowId, mode, delay);
+      return;
+    }
+    currentWindowId().then((focused) => {
+      if (!shouldAutoRun()) return;
+      if (settings.general.scope === 'all' || focused === windowId) {
+        schedule(windowId, mode, delay);
+      }
+    });
+  }
+
   async function run(windowId, mode) {
     if (applying) {
       schedule(windowId, mode, 250);
@@ -87,7 +106,7 @@ export function createController(api) {
   function onTabChanged(tab) {
     if (!shouldAutoRun()) return;
     if (!tab || typeof tab.windowId !== 'number') return;
-    schedule(tab.windowId, 'auto');
+    maybeSchedule(tab.windowId, 'auto');
   }
 
   function register() {
@@ -101,24 +120,29 @@ export function createController(api) {
     });
     api.tabs.onActivated.addListener((info) => {
       if (!shouldAutoRun() || !settings.general.triggers.activated) return;
-      schedule(info && info.windowId, 'auto');
+      maybeSchedule(info && info.windowId, 'auto');
     });
     api.tabs.onMoved.addListener((tabId, info) => {
       if (!shouldAutoRun() || !settings.general.triggers.moved) return;
-      schedule(info && info.windowId, 'auto');
+      maybeSchedule(info && info.windowId, 'auto');
     });
     api.tabs.onAttached.addListener((tabId, info) => {
       if (!shouldAutoRun()) return;
-      schedule(info && info.newWindowId, 'auto');
+      maybeSchedule(info && info.newWindowId, 'auto');
     });
     api.tabs.onDetached.addListener((tabId, info) => {
       if (!shouldAutoRun()) return;
-      schedule(info && info.oldWindowId, 'auto');
+      maybeSchedule(info && info.oldWindowId, 'auto');
     });
     api.tabs.onRemoved.addListener((tabId, info) => {
       if (!shouldAutoRun() || !settings.general.dissolveSingletons) return;
       if (info && info.isWindowClosing) return;
-      schedule(info && info.windowId, 'auto');
+      maybeSchedule(info && info.windowId, 'auto');
+    });
+    api.windows.onFocusChanged.addListener((windowId) => {
+      if (!shouldAutoRun() || settings.general.scope !== 'window') return;
+      if (typeof windowId !== 'number' || windowId < 0) return;
+      schedule(windowId, 'auto');
     });
     api.windows.onRemoved.addListener((windowId) => {
       lastSignature.delete(windowId);

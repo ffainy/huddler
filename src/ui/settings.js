@@ -59,6 +59,16 @@ function sectionNote(key, tone) {
   return h('p', 'section-note' + (tone ? ' is-' + tone : ''), t(key));
 }
 
+function zenNote() {
+  const note = sectionNote('settings.zenNote');
+  const link = h('a', 'text-link', 'zen-browser.app');
+  link.href = 'https://zen-browser.app/';
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  note.append(link);
+  return note;
+}
+
 function makeToggle(value, onChange, ariaKey) {
   const label = h('label', 'toggle');
   const input = h('input');
@@ -157,7 +167,12 @@ function buildGeneral() {
   const triggerRow = (key, name) => {
     const control = makeToggle(trigger[key], (value) => { trigger[key] = value; }, 'settings.trigger' + name);
     if (!auto) control.querySelector('input').disabled = true;
-    return settingRow('settings.trigger' + name, null, control, auto ? '' : 'is-disabled');
+    return settingRow(
+      'settings.trigger' + name,
+      'settings.trigger' + name + 'Hint',
+      control,
+      auto ? '' : 'is-disabled',
+    );
   };
   const rows = [
     sectionNote('settings.generalNote'),
@@ -166,6 +181,19 @@ function buildGeneral() {
         draft.general.autoGroup = value;
         renderContent();
       }, 'settings.autoGroup')),
+    (() => {
+      const scopeControl = makeSegmented([
+        { value: 'window', labelKey: 'settings.scopeWindow' },
+        { value: 'all', labelKey: 'settings.scopeAll' },
+      ], draft.general.scope, (value) => { draft.general.scope = value; }, 'settings.scope');
+      if (!auto) scopeControl.querySelectorAll('input').forEach((input) => { input.disabled = true; });
+      return settingRow(
+        'settings.scope',
+        'settings.scopeHint',
+        scopeControl,
+        'has-segmented' + (auto ? '' : ' is-disabled'),
+      );
+    })(),
     makeSliderRow('settings.debounce', 'settings.debounceHint', {
       min: 200,
       max: 1500,
@@ -201,7 +229,7 @@ function buildGeneral() {
       if (disabled) control.querySelector('input').disabled = true;
       return settingRow('settings.dissolveSingletons', 'settings.dissolveSingletonsHint', control, disabled ? 'is-disabled' : '');
     })(),
-    sectionNote('settings.zenNote'),
+    zenNote(),
   ];
   return rows;
 }

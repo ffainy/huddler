@@ -99,7 +99,7 @@
     "message": "Grouping"
   },
   "settings.groupingNote": {
-    "message": "These settings only affect new groups. Existing groups keep their title, color and collapsed state."
+    "message": "These options only shape new groups. Groups that already exist keep their title, color and collapsed state."
   },
   "settings.rules": {
     "message": "Rules"
@@ -126,61 +126,85 @@
     "message": "Group automatically"
   },
   "settings.autoGroupHint": {
-    "message": "Groups new same-site tabs in the background, a beat after you stop shuffling."
+    "message": "When on, Huddler waits until you pause, then gathers tabs from the same site into groups. Turn it off anytime; groups you already have stay as they are."
+  },
+  "settings.scope": {
+    "message": "Where to tidy"
+  },
+  "settings.scopeHint": {
+    "message": "Current window: only the window you are using; other windows wait until you switch to them. All windows: every window is tidied on its own. Tabs never move between windows, and groups never mix across windows."
+  },
+  "settings.scopeWindow": {
+    "message": "Current window"
+  },
+  "settings.scopeAll": {
+    "message": "All windows"
   },
   "settings.generalNote": {
-    "message": "Only tabs not yet in a group are moved. Tabs already grouped stay put."
+    "message": "Only tabs that are not already in a group are moved. Tabs you grouped by hand stay put; pinned tabs stay too unless you include them below."
   },
   "settings.debounce": {
-    "message": "Settle delay"
+    "message": "Wait before tidying"
   },
   "settings.debounceHint": {
-    "message": "How long to wait after a tab change before tidying up. Shorter reacts faster; longer stays out of your way while you shuffle."
+    "message": "After you stop moving tabs, how long Huddler waits before tidying. Shorter reacts faster but may step in before you finish dragging; longer is calmer but slower."
   },
   "settings.triggersHint": {
-    "message": "Which tab changes wake auto-grouping. These only apply while auto-grouping is on."
+    "message": "Pick which actions start auto-grouping. These switches only work while auto-grouping is on; turn all four off and Huddler stays hands-off."
   },
   "settings.triggerCreated": {
     "message": "Opening a tab"
   },
+  "settings.triggerCreatedHint": {
+    "message": "Tidies when you open a new tab, for example with Ctrl+T or from a link in another app."
+  },
   "settings.triggerUpdated": {
     "message": "Navigating a tab"
+  },
+  "settings.triggerUpdatedHint": {
+    "message": "Tidies when a tab loads a new address, for example after you click a link and land on another page."
   },
   "settings.triggerMoved": {
     "message": "Moving a tab"
   },
+  "settings.triggerMovedHint": {
+    "message": "Tidies after you drag a tab to a new spot and let go."
+  },
   "settings.triggerActivated": {
     "message": "Switching tabs"
+  },
+  "settings.triggerActivatedHint": {
+    "message": "Tidies when you switch to another tab. Turn it on if you want a quick tidy on every switch; leave it off if that feels distracting."
   },
   "settings.includePinned": {
     "message": "Include pinned tabs"
   },
   "settings.includePinnedHint": {
-    "message": "Pinned tabs stay put by default. Zen Essentials count as pinned tabs, so enabling this can pull them into a group."
+    "message": "Pinned tabs (the ones with a pin at the left of the tab strip) are left alone by default. Turn this on and they can be grouped too. Zen Essentials count as pinned tabs."
   },
   "settings.includePinnedWarning": {
-    "message": "Pinned tabs and Zen Essentials are included. They can be moved into a same-site group."
+    "message": "On: pinned tabs and Zen Essentials can be moved into same-site groups. If you are not sure, leave this off."
   },
   "settings.minGroupSize": {
-    "message": "Minimum group size"
+    "message": "Tabs needed for a new group"
   },
   "settings.minGroupSizeHint": {
-    "message": "How many same-site tabs a new group needs. 2 means a pair forms a group; an existing same-site group can still accept one new tab."
+    "message": "How many tabs from the same site are needed before Huddler makes a new group. At 2, a pair is enough. In auto mode, if a group for that site already exists, a single new tab can still join it."
   },
   "settings.dissolveSingletons": {
-    "message": "Dissolve single-tab groups"
+    "message": "Dissolve groups left with one tab"
   },
   "settings.dissolveSingletonsHint": {
-    "message": "After auto-grouping, ungroup any group left with a single tab, including groups you arranged yourself. Needs auto-grouping on and browser support for ungrouping."
+    "message": "After auto-grouping, ungroup any group that has only one tab left. The tab stays open. This also applies to groups you made yourself. Needs auto-grouping on and browser support for ungrouping."
   },
   "settings.zenNote": {
-    "message": "Zen note: Spaces have no standard API boundary, so auto-grouping may see tabs from other Spaces. Essentials are pinned and skipped by default."
+    "message": "About Zen: Zen is a Firefox-based browser. Its Spaces have no standard API boundary, so Huddler may see tabs from other Spaces. Essentials count as pinned tabs and are skipped by default. Try it on a small set first. Official site: "
   },
   "settings.normalization": {
-    "message": "Group by"
+    "message": "Group tabs by"
   },
   "settings.normalizationHint": {
-    "message": "Site folds subdomains into example.com. Hostname keeps docs.example.com separate from example.com."
+    "message": "How subdomains are treated. Site puts docs.example.com and example.com in the same group; Hostname keeps them apart."
   },
   "settings.normalizationHostname": {
     "message": "Hostname"
@@ -195,10 +219,10 @@
     "message": "Treat www.example.com and example.com as the same site."
   },
   "settings.colorMode": {
-    "message": "Group color"
+    "message": "Color for new groups"
   },
   "settings.colorModeHint": {
-    "message": "By site gives every site a stable color. Same color uses one color for all new groups."
+    "message": "By site: every site keeps one steady color, so it is easy to spot. Same color: every new group uses the one color you pick."
   },
   "settings.colorHint": {
     "message": "Only new groups use this color. Existing groups keep their own."
@@ -243,13 +267,13 @@
     "message": "Theme"
   },
   "settings.themeHint": {
-    "message": "Follow the system or force a theme."
+    "message": "System follows your computer's dark or light mode automatically. You can also pin Huddler to dark or light."
   },
   "settings.language": {
     "message": "Language"
   },
   "settings.languageHint": {
-    "message": "Automatically follows your browser unless set."
+    "message": "The language used in Huddler's settings and popup. Auto follows your browser."
   },
   "settings.system": {
     "message": "System"
@@ -264,13 +288,13 @@
     "message": "Auto"
   },
   "settings.excluded": {
-    "message": "Never group these sites"
+    "message": "Sites that never get grouped"
   },
   "settings.excludedHint": {
-    "message": "Type a host and press Add. Wildcards like *.example.com work. Excluded sites never join a huddle."
+    "message": "Add a site here and Huddler will not put it in a group. Type a domain and press Add, for example mail.google.com; *.example.com matches all its subdomains. Groups already made are left alone."
   },
   "settings.addDomain": {
-    "message": "Add a host, e.g. mail.google.com"
+    "message": "Add a domain, e.g. mail.google.com"
   },
   "settings.add": {
     "message": "Add"
@@ -279,19 +303,19 @@
     "message": "Remove"
   },
   "settings.none": {
-    "message": "None yet."
+    "message": "Nothing added yet."
   },
   "settings.invalidHost": {
-    "message": "That does not look like a host."
+    "message": "That does not look like a domain. Please check it."
   },
   "settings.rulesSoon": {
-    "message": "Domain groups — putting several sites into one group — arrive in v0.3."
+    "message": "Putting several different sites into one group is planned for v0.3."
   },
   "settings.version": {
     "message": "Version"
   },
   "settings.capabilities": {
-    "message": "Browser capabilities"
+    "message": "What this browser supports"
   },
   "settings.capGroup": {
     "message": "Create groups"
@@ -315,10 +339,10 @@
     "message": "Privacy"
   },
   "settings.privacyHint": {
-    "message": "No network requests, no analytics, no host permissions. Tab metadata never leaves this device."
+    "message": "No network requests, no analytics, and no permission to read page content. Tab details stay on this device."
   },
   "settings.aboutBody": {
-    "message": "Huddler collects open tabs from the same site into native browser tab groups. One click, no sidebar, nothing closed."
+    "message": "Huddler gathers tabs from the same site into the browser's own tab groups, so the tab strip stays tidy. One click, no sidebar, and no tab is ever closed."
   },
   "settings.project": {
     "message": "Source and issues"

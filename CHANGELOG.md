@@ -9,13 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - core: auto-group new tabs into same-site groups
+- core: choose focused-window or all-window auto-grouping (default focused window)
 - settings: optional auto-dissolve of single-tab groups (off by default)
 - ui: align popup and settings with Glimpser
 
 ### Changed
 - core: skip hidden and split-view tabs
 - core: only join existing groups whose members all belong to the same site; mixed/manual groups are never pulled into
-- settings: clearer option hints, General/Grouping notes, and a pinned/Zen Essentials warning
+- settings: clearer hints for every option, including the four auto triggers
+- settings: Zen note explains it is a Firefox-based browser and links the official site
+- settings: Chinese General is now “通用”, matching Glimpser
+- settings: a pinned/Zen Essentials warning and General/Grouping notes
 
 ## [0.1.0] - 2026-12-03
 

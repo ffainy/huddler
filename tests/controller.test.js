@@ -182,3 +182,59 @@ describe('controller auto-grouping', () => {
     expect(fake.groups).toHaveLength(0);
   });
 });
+
+describe('controller multi-window scope', () => {
+  it('leaves background windows alone in current-window scope, then tidies on focus', async () => {
+    const { fake } = await boot({
+      settings: { general: { autoGroup: true, scope: 'window', debounceMs: 200 } },
+      tabs: [
+        tab(1, 'https://github.com/a'),
+        tab(2, 'https://github.com/a', { windowId: 2 }),
+        tab(3, 'https://github.com/b', { windowId: 2 }),
+      ],
+    });
+    fake.emit('created', tab(3, 'https://github.com/b', { windowId: 2 }));
+    await tick(250);
+    expect(fake.calls.filter((call) => call.fn === 'group')).toHaveLength(0);
+
+    fake.focusWindow(2);
+    await tick(250);
+    const grouped = fake.calls.filter((call) => call.fn === 'group');
+    expect(grouped).toHaveLength(1);
+    expect(grouped[0].options.tabIds).toEqual([2, 3]);
+    expect(grouped[0].options.createProperties.windowId).toBe(2);
+  });
+
+  it('tidies every window in all-windows scope', async () => {
+    const { fake } = await boot({
+      settings: { general: { autoGroup: true, scope: 'all', debounceMs: 200 } },
+      tabs: [
+        tab(1, 'https://github.com/a'),
+        tab(2, 'https://github.com/a', { windowId: 2 }),
+        tab(3, 'https://github.com/b', { windowId: 2 }),
+      ],
+    });
+    fake.emit('created', tab(3, 'https://github.com/b', { windowId: 2 }));
+    await tick(250);
+    const grouped = fake.calls.filter((call) => call.fn === 'group');
+    expect(grouped).toHaveLength(1);
+    expect(grouped[0].options.tabIds).toEqual([2, 3]);
+    expect(grouped[0].options.createProperties.windowId).toBe(2);
+  });
+
+  it('lets a manual huddle run in a window that is not focused', async () => {
+    const { fake, controller } = await boot({
+      settings: { general: { autoGroup: true, scope: 'window', debounceMs: 200 } },
+      tabs: [
+        tab(1, 'https://github.com/a'),
+        tab(2, 'https://github.com/a', { windowId: 2 }),
+        tab(3, 'https://github.com/b', { windowId: 2 }),
+      ],
+    });
+    await controller.run(2, 'manual');
+    const grouped = fake.calls.filter((call) => call.fn === 'group');
+    expect(grouped).toHaveLength(1);
+    expect(grouped[0].options.tabIds).toEqual([2, 3]);
+    expect(grouped[0].options.createProperties.windowId).toBe(2);
+  });
+});
