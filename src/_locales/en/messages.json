@@ -8,20 +8,20 @@
   "actionTitle": {
     "message": "Huddler — tidy native tab groups"
   },
-  "popup.tabs": {
-    "message": "tabs"
+  "popup.huddle": {
+    "message": "Huddle now"
   },
-  "popup.groups": {
-    "message": "groups"
+  "popup.huddling": {
+    "message": "Huddling…"
   },
   "popup.readyTitle": {
     "message": "{count} groups ready to huddle"
   },
   "popup.readyHint": {
-    "message": "Nothing moves unless it is already open. No tab is closed."
+    "message": "Only open tabs move. No tab is closed, no existing group is touched."
   },
   "popup.doneTitle": {
-    "message": "Everything is huddled"
+    "message": "Everything's huddled"
   },
   "popup.doneHint": {
     "message": "Your open tabs already sit in the right groups."
@@ -38,29 +38,23 @@
   "popup.unsupportedHint": {
     "message": "Huddler needs the tabGroups API (Firefox 142+ or Chrome 116+)."
   },
-  "popup.huddle": {
-    "message": "Huddle now"
+  "popup.sectionStatus": {
+    "message": "Huddle"
   },
-  "popup.huddling": {
-    "message": "Huddling…"
-  },
-  "popup.preview": {
+  "popup.sectionPreview": {
     "message": "Preview"
   },
-  "popup.hidePreview": {
-    "message": "Hide preview"
+  "popup.sectionThisSite": {
+    "message": "This site"
+  },
+  "popup.previewNote": {
+    "message": "Preview only — nothing moves until you huddle."
+  },
+  "popup.previewEmpty": {
+    "message": "Nothing to preview yet."
   },
   "popup.noWork": {
     "message": "Nothing to group yet."
-  },
-  "popup.dontGroup": {
-    "message": "Don't group this site"
-  },
-  "popup.excluded": {
-    "message": "This site is excluded"
-  },
-  "popup.settings": {
-    "message": "Settings"
   },
   "popup.create": {
     "message": "New group · {count}"
@@ -74,8 +68,29 @@
   "popup.counts": {
     "message": "{tabs} tabs · {groups} groups"
   },
+  "popup.blockSite": {
+    "message": "Don't group this site"
+  },
+  "popup.unblockSite": {
+    "message": "Group this site again"
+  },
+  "popup.blockSiteHint": {
+    "message": "Skipped in every huddle until you undo this."
+  },
+  "popup.siteExcluded": {
+    "message": "This site is skipped."
+  },
+  "popup.settings": {
+    "message": "Settings"
+  },
+  "popup.theme": {
+    "message": "Theme"
+  },
   "settings.title": {
     "message": "Huddler settings"
+  },
+  "settings.titleSuffix": {
+    "message": "settings"
   },
   "settings.general": {
     "message": "General"
@@ -83,11 +98,11 @@
   "settings.grouping": {
     "message": "Grouping"
   },
-  "settings.appearance": {
-    "message": "Appearance"
-  },
   "settings.rules": {
     "message": "Rules"
+  },
+  "settings.appearance": {
+    "message": "Appearance"
   },
   "settings.about": {
     "message": "About"
@@ -132,7 +147,7 @@
     "message": "Hostname"
   },
   "settings.normalizationRegistrable": {
-    "message": "Site (eTLD+1)"
+    "message": "Site"
   },
   "settings.stripWww": {
     "message": "Ignore www."
@@ -144,7 +159,7 @@
     "message": "Group color"
   },
   "settings.colorModeHint": {
-    "message": "Deterministic picks a stable color per site."
+    "message": "By site picks a stable color for each site."
   },
   "settings.deterministic": {
     "message": "By site"
@@ -154,6 +169,33 @@
   },
   "settings.color": {
     "message": "Color"
+  },
+  "settings.colorGrey": {
+    "message": "Grey"
+  },
+  "settings.colorBlue": {
+    "message": "Blue"
+  },
+  "settings.colorRed": {
+    "message": "Red"
+  },
+  "settings.colorYellow": {
+    "message": "Yellow"
+  },
+  "settings.colorGreen": {
+    "message": "Green"
+  },
+  "settings.colorPink": {
+    "message": "Pink"
+  },
+  "settings.colorPurple": {
+    "message": "Purple"
+  },
+  "settings.colorCyan": {
+    "message": "Cyan"
+  },
+  "settings.colorOrange": {
+    "message": "Orange"
   },
   "settings.theme": {
     "message": "Theme"
@@ -194,8 +236,14 @@
   "settings.remove": {
     "message": "Remove"
   },
+  "settings.none": {
+    "message": "None yet."
+  },
+  "settings.invalidHost": {
+    "message": "That does not look like a host."
+  },
   "settings.rulesSoon": {
-    "message": "Domain groups (putting several sites in one group) arrive in v0.3."
+    "message": "Domain groups — putting several sites into one group — arrive in v0.3."
   },
   "settings.version": {
     "message": "Version"
@@ -203,28 +251,55 @@
   "settings.capabilities": {
     "message": "Browser capabilities"
   },
-  "settings.capsOk": {
-    "message": "Native tab groups available"
+  "settings.capGroup": {
+    "message": "Create groups"
   },
-  "settings.capsMissing": {
-    "message": "Missing: {list}"
+  "settings.capUngroup": {
+    "message": "Ungroup tabs"
+  },
+  "settings.capQuery": {
+    "message": "Read groups"
+  },
+  "settings.capUpdate": {
+    "message": "Update group appearance"
+  },
+  "settings.capYes": {
+    "message": "Yes"
+  },
+  "settings.capNo": {
+    "message": "No"
   },
   "settings.privacy": {
     "message": "Privacy"
   },
   "settings.privacyHint": {
-    "message": "No network requests, no analytics, no host permissions. Only tab metadata stays on this device."
+    "message": "No network requests, no analytics, no host permissions. Tab metadata never leaves this device."
+  },
+  "settings.aboutBody": {
+    "message": "Huddler collects open tabs from the same site into native browser tab groups. One click, no sidebar, nothing closed."
   },
   "settings.project": {
     "message": "Source and issues"
   },
+  "settings.footerGithub": {
+    "message": "GitHub"
+  },
+  "settings.footerPrivacy": {
+    "message": "No data collection"
+  },
+  "settings.footerAuthor": {
+    "message": "made by farfaraway"
+  },
   "settings.footer": {
     "message": "GPL-3.0-only · made for people with too many tabs"
   },
-  "settings.none": {
-    "message": "None yet."
+  "popup.preview": {
+    "message": "Preview"
   },
-  "settings.invalidHost": {
-    "message": "That does not look like a host."
+  "popup.hidePreview": {
+    "message": "Hide preview"
+  },
+  "popup.countsOne": {
+    "message": "{tabs} tabs · {groups} group"
   }
 }

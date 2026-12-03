@@ -17,6 +17,7 @@ export function applyTheme(preference) {
     preference === 'dark' ||
     (preference === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = wantsDark ? 'dark' : 'light';
+  document.documentElement.dataset.dpTheme = wantsDark ? 'dark' : 'light';
   document.documentElement.style.colorScheme = wantsDark ? 'dark' : 'light';
 }
 

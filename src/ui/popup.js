@@ -1,154 +1,219 @@
 import { api } from '../util/browser.js';
-import { initI18n, t } from './i18n.js';
-import { icon } from './icons.js';
-import { applyTheme, readSettings, watchSystemTheme } from './appearance.js';
+import { initI18n, t, applyStatic, currentLanguage } from './i18n.js';
+import { applyIcons } from './icons.js';
+import { readSettings, writeSettings, applyTheme, watchSystemTheme } from './appearance.js';
+import { matchesExcludedDomain } from '../util/domain.js';
 
-const byId = (id) => document.getElementById(id);
-
-let settings = null;
-let state = null;
-let previewOpen = false;
-
-async function send(message) {
-  try {
-    return await api.runtime.sendMessage(message);
-  } catch (error) {
-    return { error: error && error.message ? error.message : String(error) };
-  }
+function send(message) {
+  return api.runtime.sendMessage(message).catch((error) => ({ error: String(error && error.message || error) }));
 }
 
-function setHero(title, hint) {
-  byId('hero-title').textContent = title;
-  byId('hero-hint').textContent = hint;
+function yes(value) {
+  return value === true;
 }
 
-function dot(color) {
-  const span = document.createElement('span');
-  span.className = 'preview-dot';
-  span.style.background = 'var(--group-' + color + ')';
-  return span;
-}
-
-function renderPreview(preview) {
-  const list = byId('preview-list');
+function renderPreviewSection(plans) {
+  const list = document.getElementById('preview-list');
+  const empty = document.getElementById('preview-empty');
   list.textContent = '';
-  const items = [
-    ...preview.creates.map((item) => ({ ...item, kind: 'create' })),
-    ...preview.joins.map((item) => ({ ...item, kind: 'join' })),
-  ];
-  byId('preview-empty').hidden = items.length > 0;
-  for (const item of items) {
+  if (!plans.length) {
+    empty.hidden = false;
+    return;
+  }
+  empty.hidden = true;
+  for (const item of plans) {
     const li = document.createElement('li');
     li.className = 'preview-item';
+    const dot = document.createElement('span');
+    dot.className = 'preview-dot color-' + (item.color || 'grey');
+    const text = document.createElement('span');
+    text.className = 'preview-text';
     const name = document.createElement('span');
     name.className = 'preview-name';
     name.textContent = item.title;
     const meta = document.createElement('span');
     meta.className = 'preview-meta';
-    meta.textContent = t('popup.' + item.kind, { count: item.count });
-    li.append(dot(item.color), name, meta);
+    meta.textContent = t(item.create ? 'popup.create' : 'popup.join', { count: item.tabIds.length });
+    text.append(name, meta);
+    li.append(dot, text);
     list.append(li);
   }
-  byId('preview').hidden = !previewOpen;
-  byId('preview-toggle').textContent = t(previewOpen ? 'popup.hidePreview' : 'popup.preview');
 }
 
-function render() {
-  if (!state || !state.preview) return;
-  const preview = state.preview;
-  const groups = preview.creates.length + preview.joins.length;
-  byId('counts').textContent = t('popup.counts', { tabs: state.tabCount, groups: state.groupCount });
-
-  const huddle = byId('huddle');
-  huddle.disabled = false;
-  byId('preview-toggle').disabled = false;
-  byId('banner').hidden = true;
-
-  if (state.unsupported) {
-    setHero(t('popup.unsupported'), t('popup.unsupportedHint'));
-    huddle.disabled = true;
-    byId('preview-toggle').disabled = true;
-  } else if (groups === 0 && preview.candidateCount === 0) {
-    setHero(t('popup.doneTitle'), t('popup.doneHint'));
-    huddle.disabled = true;
-  } else if (groups === 0) {
-    setHero(t('popup.few'), t('popup.fewHint'));
-    huddle.disabled = true;
-  } else {
-    setHero(t('popup.readyTitle', { count: groups }), t('popup.readyHint'));
-  }
-  renderPreview(preview);
-}
-
-async function refresh() {
-  const next = await send({ type: 'get-state' });
-  if (next && next.error && next.error !== 'unknown-message') {
-    setHero(t('popup.error'), '');
-    return;
-  }
-  state = next;
-  render();
-}
-
-async function initDontGroup() {
-  const button = byId('dont-group');
-  const tabs = await api.tabs.query({ active: true, currentWindow: true });
-  const tab = tabs && tabs[0];
-  let host = '';
-  try {
-    const url = new URL(tab.url || tab.pendingUrl || '');
-    if (url.protocol === 'http:' || url.protocol === 'https:') host = url.hostname.toLowerCase();
-  } catch {
-    host = '';
-  }
-  if (!host) {
-    button.hidden = true;
-    return;
-  }
-  const excluded = settings.rules.excludedDomains.some(
-    (entry) => entry === host || host.endsWith('.' + entry.replace(/^\*\./, '')),
-  );
-  button.textContent = t(excluded ? 'popup.excluded' : 'popup.dontGroup');
-  button.disabled = excluded;
-  button.addEventListener('click', async () => {
-    button.disabled = true;
-    const result = await send({ type: 'exclude-host', host });
-    if (result && result.settings) {
-      settings = result.settings;
-      button.textContent = t('popup.excluded');
-      await refresh();
-    }
-  });
-}
-
-async function init() {
-  settings = await readSettings();
+async function initPopup() {
+  let settings = await readSettings();
+  await initI18n(settings.appearance.language);
+  applyIcons(document);
+  applyStatic(document);
   applyTheme(settings.appearance.theme);
   watchSystemTheme(() => settings.appearance.theme);
-  await initI18n(settings.appearance.language);
 
-  byId('open-settings').innerHTML = icon('gear');
-  byId('version').textContent = 'v' + api.runtime.getManifest().version;
+  document.getElementById('versionBadge').textContent = 'v' + api.runtime.getManifest().version;
 
-  byId('open-settings').addEventListener('click', () => api.runtime.openOptionsPage());
-  byId('huddle').addEventListener('click', async () => {
-    byId('huddle').disabled = true;
-    byId('huddle').textContent = t('popup.huddling');
-    const result = await send({ type: 'huddle' });
-    byId('huddle').textContent = t('popup.huddle');
-    await refresh();
-    if (result && result.report && result.report.errors.length) {
-      byId('banner').textContent = t('popup.error');
-      byId('banner').hidden = false;
+  const statusTitle = document.getElementById('status-title');
+  const statusHint = document.getElementById('status-hint');
+  const huddleButton = document.getElementById('huddle');
+  const previewButton = document.getElementById('preview-toggle');
+  const previewSection = document.getElementById('preview-section');
+  const banner = document.getElementById('banner');
+  const counts = document.getElementById('counts');
+  const blockToggle = document.getElementById('block-site');
+  const siteHint = document.getElementById('site-hint');
+  const siteRow = document.getElementById('site-row');
+
+  let state = null;
+  let currentHost = '';
+  let busy = false;
+
+  function showBanner(text) {
+    banner.textContent = text;
+    banner.hidden = !text;
+  }
+
+  function setBusy(value) {
+    busy = value;
+    huddleButton.disabled = value || !(state && state.preview && state.preview.hasWork);
+    huddleButton.textContent = t(value ? 'popup.huddling' : 'popup.huddle');
+  }
+
+  function render() {
+    if (!state || state.error) {
+      statusTitle.textContent = t('popup.unsupported');
+      statusHint.textContent = t('popup.unsupportedHint');
+      huddleButton.disabled = true;
+      previewButton.hidden = true;
+      return;
     }
+
+    if (state.unsupported) {
+      statusTitle.textContent = t('popup.unsupported');
+      statusHint.textContent = t('popup.unsupportedHint');
+      huddleButton.disabled = true;
+      previewButton.hidden = true;
+      return;
+    }
+
+    const preview = state.preview || { plans: [], hasWork: false, candidateCount: 0, skipped: {} };
+    renderPreviewSection(preview.plans || []);
+
+    if (preview.hasWork) {
+      statusTitle.textContent = t('popup.readyTitle', { count: preview.plans.length });
+      statusHint.textContent = t('popup.readyHint');
+      previewButton.hidden = false;
+    } else if ((state.groupCount || 0) > 0) {
+      statusTitle.textContent = t('popup.doneTitle');
+      statusHint.textContent = t('popup.doneHint');
+      previewButton.hidden = true;
+      previewSection.hidden = true;
+      previewButton.setAttribute('aria-expanded', 'false');
+      previewButton.textContent = t('popup.preview');
+    } else {
+      statusTitle.textContent = t('popup.few');
+      statusHint.textContent = t('popup.fewHint');
+      previewButton.hidden = true;
+    }
+
+    counts.textContent = t((state.groupCount || 0) === 1 ? 'popup.countsOne' : 'popup.counts', { tabs: state.tabCount || 0, groups: state.groupCount || 0 });
+    setBusy(busy);
+  }
+
+  async function refresh() {
+    state = await send({ type: 'get-state' });
+    render();
+    await refreshSite();
+  }
+
+  async function activeHost() {
+    try {
+      const tabs = await api.tabs.query({ active: true, currentWindow: true });
+      const tab = Array.isArray(tabs) ? tabs[0] : null;
+      if (!tab || !/^https?:/i.test(tab.url || '')) return '';
+      return new URL(tab.url).hostname.replace(/^www\./i, '');
+    } catch {
+      return '';
+    }
+  }
+
+  async function refreshSite() {
+    currentHost = await activeHost();
+    if (!currentHost) {
+      siteRow.hidden = true;
+      return;
+    }
+    siteRow.hidden = false;
+    const excluded = matchesExcludedDomain(currentHost, settings.rules.excludedDomains);
+    blockToggle.checked = excluded;
+    siteHint.textContent = excluded ? t('popup.siteExcluded') : currentHost;
+  }
+
+  huddleButton.addEventListener('click', async () => {
+    if (busy) return;
+    setBusy(true);
+    showBanner('');
+    const result = await send({ type: 'huddle' });
+    if (result && result.error) showBanner(t('popup.error'));
+    if (result && result.settings) settings = result.settings;
+    await refresh();
+    busy = false;
+    render();
   });
-  byId('preview-toggle').addEventListener('click', () => {
-    previewOpen = !previewOpen;
-    renderPreview(state.preview);
+
+  previewButton.addEventListener('click', () => {
+    const next = previewSection.hidden;
+    previewSection.hidden = !next;
+    previewButton.setAttribute('aria-expanded', String(next));
+    previewButton.textContent = t(next ? 'popup.hidePreview' : 'popup.preview');
+  });
+
+  blockToggle.addEventListener('change', async () => {
+    if (!currentHost) return;
+    const result = await send({ type: blockToggle.checked ? 'exclude-host' : 'include-host', host: currentHost });
+    if (result && result.settings) settings = result.settings;
+    siteHint.textContent = blockToggle.checked ? t('popup.siteExcluded') : currentHost;
+    await refresh();
+  });
+
+  const themeButtons = [...document.querySelectorAll('.theme-btn')];
+  function renderThemeState() {
+    const mode = settings.appearance.theme;
+    themeButtons.forEach((button) => {
+      const active = button.dataset.themeValue === mode;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-checked', String(active));
+      button.tabIndex = active ? 0 : -1;
+    });
+  }
+
+  function moveThemeFocus(event, index) {
+    let next = null;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = (index + 1) % themeButtons.length;
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = (index - 1 + themeButtons.length) % themeButtons.length;
+    if (event.key === 'Home') next = 0;
+    if (event.key === 'End') next = themeButtons.length - 1;
+    if (next === null) return;
+    event.preventDefault();
+    themeButtons[next].focus();
+    themeButtons[next].click();
+  }
+
+  themeButtons.forEach((button, index) => {
+    button.addEventListener('click', async () => {
+      const value = button.dataset.themeValue;
+      settings.appearance.theme = value;
+      applyTheme(value);
+      renderThemeState();
+      await writeSettings(settings);
+    });
+    button.addEventListener('keydown', (event) => moveThemeFocus(event, index));
+  });
+
+  renderThemeState();
+
+  document.getElementById('open-settings').addEventListener('click', () => {
+    api.runtime.openOptionsPage();
   });
 
   await refresh();
-  await initDontGroup();
 }
 
-init();
+document.addEventListener('DOMContentLoaded', initPopup);

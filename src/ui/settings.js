@@ -1,405 +1,413 @@
 import { api } from '../util/browser.js';
-import { initI18n, t } from './i18n.js';
-import { icon } from './icons.js';
-import { applyTheme, readSettings, writeSettings, watchSystemTheme } from './appearance.js';
-import { normalizeSettings } from '../core/settings.js';
+import { initI18n, t, applyStatic } from './i18n.js';
+import { icon, applyIcons } from './icons.js';
+import { readSettings, writeSettings, applyTheme, watchSystemTheme } from './appearance.js';
 import { detectCapabilities } from '../core/capability.js';
-import { GROUP_COLORS } from '../util/color.js';
 
-const byId = (id) => document.getElementById(id);
-
-const TABS = [
-  { id: 'general', icon: 'gear' },
-  { id: 'grouping', icon: 'layers' },
-  { id: 'rules', icon: 'shield' },
-  { id: 'appearance', icon: 'spark' },
-  { id: 'about', icon: 'code' },
+const TAB_META = [
+  { id: 'general', key: 'settings.general', icon: 'sliders' },
+  { id: 'grouping', key: 'settings.grouping', icon: 'layers' },
+  { id: 'rules', key: 'settings.rules', icon: 'tag' },
+  { id: 'appearance', key: 'settings.appearance', icon: 'palette' },
+  { id: 'about', key: 'settings.about', icon: 'info' },
 ];
+
+const COLORS = ['grey', 'blue', 'red', 'yellow', 'green', 'pink', 'purple', 'cyan', 'orange'];
 
 let saved = null;
 let draft = null;
 let activeTab = 'general';
+let busy = false;
 
-function el(tag, className, text) {
+const clone = (value) => JSON.parse(JSON.stringify(value));
+
+function h(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
   if (typeof text === 'string') node.textContent = text;
   return node;
 }
 
-function clone(value) {
-  return JSON.parse(JSON.stringify(value));
+function iconSpan(name) {
+  const span = h('span', 'section-icon');
+  span.setAttribute('aria-hidden', 'true');
+  span.innerHTML = icon(name, 16);
+  return span;
 }
 
-function card(titleKey, content) {
-  const section = el('section', 'card');
-  const title = el('h2', 'section-title');
-  title.innerHTML = icon('layers', 15);
-  title.append(el('span', 'section-title-text', t(titleKey)));
+function sectionBody(iconName, titleKey, children) {
+  const section = h('section', 'section-body');
+  const title = h('div', 'section-title');
+  title.append(iconSpan(iconName), h('span', '', t(titleKey)));
   section.append(title);
-  for (const node of content) section.append(node);
+  for (const child of children) if (child) section.append(child);
   return section;
 }
 
-function settingRow(mainKey, hintKey, control) {
-  const row = el('div', 'setting-row');
-  const copy = el('div', 'setting-copy');
-  copy.append(el('span', 'setting-main', t(mainKey)), el('p', 'setting-hint', t(hintKey)));
-  control.setAttribute('aria-label', t(mainKey));
-  row.append(copy, control);
+function settingRow(labelKey, hintKey, control, extraClass) {
+  const row = h('div', 'setting-row' + (extraClass ? ' ' + extraClass : ''));
+  const label = h('span', 'setting-label');
+  label.append(h('span', 'label-main', t(labelKey)));
+  if (hintKey) label.append(h('span', 'label-hint', t(hintKey)));
+  const cell = h('span', 'setting-control');
+  cell.append(control);
+  row.append(label, cell);
   return row;
 }
 
-function toggle(value, onChange, disabled) {
-  const button = el('button', 'toggle');
-  button.type = 'button';
-  button.setAttribute('role', 'switch');
-  button.setAttribute('aria-checked', String(Boolean(value)));
-  button.disabled = Boolean(disabled);
-  button.addEventListener('click', () => onChange(!value));
-  return button;
+function makeToggle(value, onChange, ariaKey) {
+  const label = h('label', 'toggle');
+  const input = h('input');
+  input.type = 'checkbox';
+  input.checked = Boolean(value);
+  if (ariaKey) input.setAttribute('aria-label', t(ariaKey));
+  const slider = h('span', 'slider');
+  label.append(input, slider);
+  input.addEventListener('change', () => {
+    onChange(input.checked);
+    markDirty();
+  });
+  return label;
 }
 
-function segmented(options, value, onChange) {
-  const group = el('div', 'segmented');
-  group.setAttribute('role', 'radiogroup');
+function makeSegmented(options, current, onChange, ariaKey) {
+  const control = h('span', 'segmented-control');
+  control.setAttribute('role', 'radiogroup');
+  if (ariaKey) control.setAttribute('aria-label', t(ariaKey));
   for (const option of options) {
-    const button = el('button', 'seg-btn', t(option.labelKey));
-    button.type = 'button';
-    button.setAttribute('role', 'radio');
-    button.setAttribute('aria-checked', String(option.value === value));
-    button.addEventListener('click', () => onChange(option.value));
-    group.append(button);
+    const label = h('label', 'segmented-option');
+    const input = h('input');
+    input.type = 'radio';
+    input.name = ariaKey || 'segmented';
+    input.value = option.value;
+    input.checked = String(current) === String(option.value);
+    input.addEventListener('change', () => {
+      if (input.checked) {
+        onChange(option.value);
+        markDirty();
+      }
+    });
+    label.append(input, h('span', '', option.labelKey ? t(option.labelKey) : option.label));
+    control.append(label);
   }
-  return group;
+  return control;
 }
 
-function swatches(value, onChange) {
-  const wrap = el('div', 'swatches');
-  wrap.setAttribute('role', 'radiogroup');
-  for (const color of GROUP_COLORS) {
-    const button = el('button', 'swatch');
+function makeColorRow() {
+  const row = h('div', 'setting-row has-segmented');
+  const label = h('span', 'setting-label');
+  label.append(h('span', 'label-main', t('settings.color')));
+  const cell = h('span', 'setting-control');
+  const swatches = h('span', 'swatches');
+  for (const color of COLORS) {
+    const button = h('button', 'swatch color-' + color);
     button.type = 'button';
-    button.setAttribute('role', 'radio');
-    button.style.background = 'var(--group-' + color + ')';
-    button.setAttribute('aria-label', color);
-    button.setAttribute('aria-checked', String(color === value));
-    button.addEventListener('click', () => onChange(color));
-    wrap.append(button);
+    button.title = t('settings.color' + color.charAt(0).toUpperCase() + color.slice(1));
+    button.setAttribute('aria-label', button.title);
+    button.setAttribute('aria-pressed', String(draft.grouping.fixedColor === color));
+    button.addEventListener('click', () => {
+      draft.grouping.fixedColor = color;
+      updateSwatches();
+      markDirty();
+    });
+    swatches.append(button);
   }
-  return wrap;
+  function updateSwatches() {
+    [...swatches.children].forEach((node) => {
+      const color = node.className.replace('swatch color-', '');
+      node.setAttribute('aria-pressed', String(draft.grouping.fixedColor === color));
+    });
+  }
+  cell.append(swatches);
+  row.append(label, cell);
+  return row;
 }
 
-function markDirty() {
-  const dirty = JSON.stringify(normalizeSettings(draft)) !== JSON.stringify(saved);
-  byId('dirty-dot').dataset.dirty = String(dirty);
-  byId('dirty-text').textContent = t(dirty ? 'settings.unsaved' : 'settings.saved');
-  byId('save').disabled = !dirty;
-  return dirty;
-}
-
-function rerender() {
-  renderTabs();
-  renderPanel();
-  markDirty();
-}
-
-function generalTab() {
-  const frag = document.createDocumentFragment();
-  frag.append(
-    card('settings.general', [
-      settingRow(
-        'settings.autoGroup',
-        'settings.autoGroupHint',
-        toggle(draft.general.autoGroup, () => {}, true),
-      ),
-      settingRow(
-        'settings.includePinned',
-        'settings.includePinnedHint',
-        toggle(draft.general.includePinned, (value) => {
-          draft.general.includePinned = value;
-          rerender();
-        }),
-      ),
-      settingRow(
-        'settings.minGroupSize',
-        'settings.minGroupSizeHint',
-        segmented(
-          [
-            { value: 2, labelKey: '2' },
-            { value: 3, labelKey: '3' },
-            { value: 4, labelKey: '4' },
-          ],
-          draft.general.minGroupSize,
-          (value) => {
-            draft.general.minGroupSize = Number(value);
-            rerender();
-          },
-        ),
-      ),
-    ]),
-  );
-  return frag;
-}
-
-function groupingTab() {
-  const frag = document.createDocumentFragment();
-  const controls = [
-    settingRow(
-      'settings.normalization',
-      'settings.normalizationHint',
-      segmented(
-        [
-          { value: 'hostname', labelKey: 'settings.normalizationHostname' },
-          { value: 'registrableDomain', labelKey: 'settings.normalizationRegistrable' },
-        ],
-        draft.grouping.normalization,
-        (value) => {
-          draft.grouping.normalization = value;
-          rerender();
-        },
-      ),
-    ),
-    settingRow(
-      'settings.stripWww',
-      'settings.stripWwwHint',
-      toggle(draft.grouping.stripWww, (value) => {
-        draft.grouping.stripWww = value;
-        rerender();
-      }),
-    ),
-    settingRow(
-      'settings.colorMode',
-      'settings.colorModeHint',
-      segmented(
-        [
-          { value: 'deterministic', labelKey: 'settings.deterministic' },
-          { value: 'fixed', labelKey: 'settings.fixed' },
-        ],
-        draft.grouping.colorMode,
-        (value) => {
-          draft.grouping.colorMode = value;
-          rerender();
-        },
-      ),
-    ),
+function buildGeneral() {
+  return [
+    settingRow('settings.autoGroup', 'settings.autoGroupHint',
+      makeToggle(draft.general.autoGroup, (value) => { draft.general.autoGroup = value; }, 'settings.autoGroup'), 'is-disabled'),
+    settingRow('settings.includePinned', 'settings.includePinnedHint',
+      makeToggle(draft.general.includePinned, (value) => { draft.general.includePinned = value; }, 'settings.includePinned')),
+    settingRow('settings.minGroupSize', 'settings.minGroupSizeHint',
+      makeSegmented([
+        { value: 2, label: '2' },
+        { value: 3, label: '3' },
+        { value: 4, label: '4' },
+      ], draft.general.minGroupSize, (value) => { draft.general.minGroupSize = Number(value); }, 'settings.minGroupSize'), 'has-segmented'),
   ];
-  if (draft.grouping.colorMode === 'fixed') {
-    controls.push(
-      settingRow(
-        'settings.color',
-        'settings.color',
-        swatches(draft.grouping.fixedColor, (value) => {
-          draft.grouping.fixedColor = value;
-          rerender();
-        }),
-      ),
-    );
-  }
-  frag.append(card('settings.grouping', controls));
-  return frag;
 }
 
-function rulesTab() {
-  const frag = document.createDocumentFragment();
-  const chips = el('div', 'chips');
-  if (draft.rules.excludedDomains.length === 0) {
-    chips.append(el('p', 'setting-hint', t('settings.none')));
+function buildGrouping() {
+  const rows = [
+    settingRow('settings.normalization', 'settings.normalizationHint',
+      makeSegmented([
+        { value: 'hostname', labelKey: 'settings.normalizationHostname' },
+        { value: 'registrableDomain', labelKey: 'settings.normalizationRegistrable' },
+      ], draft.grouping.normalization, (value) => { draft.grouping.normalization = value; }, 'settings.normalization'), 'has-segmented'),
+    settingRow('settings.stripWww', 'settings.stripWwwHint',
+      makeToggle(draft.grouping.stripWww, (value) => { draft.grouping.stripWww = value; }, 'settings.stripWww')),
+    settingRow('settings.colorMode', 'settings.colorModeHint',
+      makeSegmented([
+        { value: 'deterministic', labelKey: 'settings.deterministic' },
+        { value: 'fixed', labelKey: 'settings.fixed' },
+      ], draft.grouping.colorMode, (value) => {
+        draft.grouping.colorMode = value;
+        renderContent();
+      }, 'settings.colorMode'), 'has-segmented'),
+  ];
+  if (draft.grouping.colorMode === 'fixed') rows.push(makeColorRow());
+  return rows;
+}
+
+function buildRules() {
+  const wrap = h('div', 'rules-wrap');
+  const list = h('div', 'blacklist-list');
+  if (!draft.rules.excludedDomains.length) {
+    list.append(h('span', 'blacklist-empty', t('settings.none')));
   }
-  draft.rules.excludedDomains.forEach((domain, index) => {
-    const chip = el('span', 'chip');
-    chip.append(el('span', 'chip-label', domain));
-    const remove = el('button', 'chip-remove');
+  for (const domain of draft.rules.excludedDomains) {
+    const item = h('span', 'blacklist-item');
+    item.append(h('span', '', domain));
+    const remove = h('button', 'delete-btn');
     remove.type = 'button';
     remove.setAttribute('aria-label', t('settings.remove') + ' ' + domain);
-    remove.innerHTML = icon('x', 12);
+    remove.title = t('settings.remove');
+    remove.innerHTML = icon('x', 14);
     remove.addEventListener('click', () => {
-      draft.rules.excludedDomains.splice(index, 1);
-      rerender();
+      draft.rules.excludedDomains = draft.rules.excludedDomains.filter((entry) => entry !== domain);
+      renderContent();
+      markDirty();
     });
-    chip.append(remove);
-    chips.append(chip);
-  });
+    item.append(remove);
+    list.append(item);
+  }
 
-  const form = el('form', 'add-domain');
-  const input = el('input', 'input');
+  const form = h('div', 'blacklist-input-row');
+  const input = h('input');
   input.type = 'text';
   input.placeholder = t('settings.addDomain');
   input.setAttribute('aria-label', t('settings.addDomain'));
-  const submit = el('button', 'btn btn-secondary', t('settings.add'));
-  submit.type = 'submit';
-  const error = el('p', 'setting-hint add-error');
+  const error = h('p', 'form-error');
   error.hidden = true;
-  form.append(input, submit);
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    const value = input.value.trim().toLowerCase();
-    const valid = /^(\*\.)?([a-z0-9-]+\.)+[a-z0-9-]{2,}$/.test(value) || value === 'localhost' || /^\d{1,3}(\.\d{1,3}){3}$/.test(value);
+  const add = h('button', 'btn btn-sm btn-primary', t('settings.add'));
+  add.type = 'button';
+  function submit() {
+    const raw = input.value.trim().toLowerCase().replace(/^\.+/, '').replace(/\.+$/, '');
+    if (!raw) return;
+    const valid = /^(\*\.)?([a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9-]{2,}$/.test(raw) || raw === 'localhost';
     if (!valid) {
       error.textContent = t('settings.invalidHost');
       error.hidden = false;
       return;
     }
     error.hidden = true;
-    if (!draft.rules.excludedDomains.includes(value)) draft.rules.excludedDomains.push(value);
+    if (!draft.rules.excludedDomains.includes(raw)) draft.rules.excludedDomains.push(raw);
     input.value = '';
-    rerender();
+    renderContent();
+    markDirty();
+  }
+  add.addEventListener('click', submit);
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      submit();
+    }
   });
+  form.append(input, add);
 
-  const rulesCard = card('settings.excluded', [chips, form, error]);
-  const soon = el('p', 'setting-hint', t('settings.rulesSoon'));
-  frag.append(rulesCard, soon);
-  return frag;
+  const hint = h('p', 'rule-note', t('settings.excludedHint'));
+  wrap.append(list, form, error, hint);
+  return [wrap];
 }
 
-function appearanceTab() {
-  const frag = document.createDocumentFragment();
-  frag.append(
-    card('settings.appearance', [
-      settingRow(
-        'settings.theme',
-        'settings.themeHint',
-        segmented(
-          [
-            { value: 'system', labelKey: 'settings.system' },
-            { value: 'dark', labelKey: 'settings.dark' },
-            { value: 'light', labelKey: 'settings.light' },
-          ],
-          draft.appearance.theme,
-          (value) => {
-            draft.appearance.theme = value;
-            applyTheme(value);
-            rerender();
-          },
-        ),
-      ),
-      settingRow(
-        'settings.language',
-        'settings.languageHint',
-        segmented(
-          [
-            { value: 'auto', labelKey: 'settings.auto' },
-            { value: 'en', labelKey: 'English' },
-            { value: 'zh_CN', labelKey: '中文' },
-          ],
-          draft.appearance.language,
-          async (value) => {
-            draft.appearance.language = value;
-            await initI18n(value);
-            applyTheme(draft.appearance.theme);
-            document.title = t('settings.title');
-            rerender();
-          },
-        ),
-      ),
-    ]),
-  );
-  return frag;
+function buildAppearance() {
+  return [
+    settingRow('settings.theme', 'settings.themeHint',
+      makeSegmented([
+        { value: 'system', labelKey: 'settings.system' },
+        { value: 'dark', labelKey: 'settings.dark' },
+        { value: 'light', labelKey: 'settings.light' },
+      ], draft.appearance.theme, (value) => {
+        draft.appearance.theme = value;
+        applyTheme(value);
+      }, 'settings.theme'), 'has-segmented'),
+    settingRow('settings.language', 'settings.languageHint',
+      makeSegmented([
+        { value: 'auto', labelKey: 'settings.auto' },
+        { value: 'en', label: 'English' },
+        { value: 'zh_CN', label: '中文' },
+      ], draft.appearance.language, async (value) => {
+        draft.appearance.language = value;
+        await initI18n(value);
+        renderTabs();
+        renderContent();
+        applyStatic(document);
+      }, 'settings.language'), 'has-segmented'),
+  ];
 }
 
-function aboutTab() {
-  const frag = document.createDocumentFragment();
+function buildAbout() {
   const caps = detectCapabilities(api);
-  const missing = Object.entries(caps)
-    .filter(([, ok]) => !ok)
-    .map(([name]) => name);
-  const version = api.runtime.getManifest().version;
-
-  const versionRow = settingRow('settings.version', 'settings.footer', el('span', 'badge', 'v' + version));
-  const capsRow = settingRow(
-    'settings.capabilities',
-    'settings.capsMissing',
-    el('span', 'badge', missing.length === 0 ? t('settings.capsOk') : t('settings.capsMissing', { list: missing.join(', ') })),
+  const hero = h('div', 'about-hero');
+  const logo = h('span', 'about-logo');
+  logo.innerHTML = icon('brandMark', 54);
+  const heroText = h('div', 'about-hero-text');
+  heroText.append(
+    h('div', 'about-name', 'Huddler'),
+    h('p', 'about-tagline', t('settings.aboutBody')),
   );
-  capsRow.querySelector('.setting-hint').textContent =
-    missing.length === 0 ? t('settings.capsOk') : t('settings.capsMissing', { list: missing.join(', ') });
+  hero.append(logo, heroText);
 
-  const privacy = el('div', 'setting-row');
-  const privacyCopy = el('div', 'setting-copy');
-  privacyCopy.append(el('span', 'setting-main', t('settings.privacy')), el('p', 'setting-hint', t('settings.privacyHint')));
-  privacy.append(privacyCopy);
+  const meta = h('div', 'about-meta');
+  const row = (labelKey, valueNode, iconName) => {
+    const item = h('div', 'about-meta-row');
+    const label = h('span', 'about-meta-label');
+    if (iconName) {
+      const ic = h('span', 'about-meta-icon');
+      ic.innerHTML = icon(iconName, 14);
+      label.append(ic);
+    }
+    label.append(h('span', '', t(labelKey)));
+    const value = h('span', 'about-meta-value');
+    value.append(valueNode);
+    item.append(label, value);
+    return item;
+  };
 
-  const link = el('a', 'topic-link', 'github.com/ffainy');
-  link.href = 'https://github.com/ffainy';
-  link.target = '_blank';
-  link.rel = 'noreferrer';
-  const project = el('div', 'setting-row');
-  const projectCopy = el('div', 'setting-copy');
-  projectCopy.append(el('span', 'setting-main', t('settings.project')));
-  project.append(projectCopy, link);
+  const yesNo = (value) => h('span', '', t(value ? 'settings.capYes' : 'settings.capNo'));
+  meta.append(
+    row('settings.version', h('span', '', 'v' + api.runtime.getManifest().version), 'info'),
+    row('settings.capGroup', yesNo(caps.group), 'layers'),
+    row('settings.capUngroup', yesNo(caps.ungroup), 'x'),
+    row('settings.capQuery', yesNo(caps.queryGroups), 'eye'),
+    row('settings.capUpdate', yesNo(caps.updateGroup), 'settings'),
+    row('settings.privacy', h('span', '', t('settings.footerPrivacy')), 'shield'),
+  );
 
-  frag.append(card('settings.about', [versionRow, capsRow, privacy, project]));
-  return frag;
+  const pill = h('a', 'about-pill');
+  pill.href = 'https://github.com/ffainy/huddler';
+  pill.target = '_blank';
+  pill.rel = 'noopener noreferrer';
+  pill.append(h('span', 'about-pill-text', 'github.com/ffainy/huddler'));
+  const arrow = h('span', 'about-pill-icon');
+  arrow.innerHTML = icon('tag', 12);
+  pill.append(arrow);
+  meta.append(row('settings.project', pill, 'info'));
+
+  const section = h('section', 'section-body about-section');
+  section.append(hero, meta);
+  return [section];
 }
 
-const RENDERERS = {
-  general: generalTab,
-  grouping: groupingTab,
-  rules: rulesTab,
-  appearance: appearanceTab,
-  about: aboutTab,
+const BUILDERS = {
+  general: buildGeneral,
+  grouping: buildGrouping,
+  rules: buildRules,
+  appearance: buildAppearance,
+  about: buildAbout,
 };
 
 function renderTabs() {
-  const nav = byId('tabs');
+  const nav = document.getElementById('tabs');
   nav.textContent = '';
-  for (const tab of TABS) {
-    const button = el('button', 'tab');
+  for (const tab of TAB_META) {
+    const button = h('button', 'tab-btn' + (activeTab === tab.id ? ' active' : ''));
     button.type = 'button';
-    button.setAttribute('role', 'tab');
-    button.setAttribute('aria-selected', String(tab.id === activeTab));
-    button.innerHTML = icon(tab.icon, 15);
-    button.append(el('span', 'tab-label', t('settings.' + tab.id)));
+    button.role = 'tab';
+    button.id = 'tab-' + tab.id;
+    button.setAttribute('aria-selected', String(activeTab === tab.id));
+    button.setAttribute('aria-controls', 'panel-' + tab.id);
+    const ic = h('span', 'tab-icon');
+    ic.innerHTML = icon(tab.icon, 16);
+    button.append(ic, h('span', '', t(tab.key)));
     button.addEventListener('click', () => {
       activeTab = tab.id;
       renderTabs();
-      renderPanel();
+      renderContent();
     });
     nav.append(button);
   }
 }
 
-function renderPanel() {
-  const panel = byId('panel');
-  panel.textContent = '';
-  const render = RENDERERS[activeTab];
-  panel.append(render());
+function renderContent() {
+  const content = document.getElementById('tab-content');
+  content.textContent = '';
+  const meta = TAB_META.find((tab) => tab.id === activeTab) || TAB_META[0];
+  const panel = h('section', 'tab-section active');
+  panel.id = 'panel-' + meta.id;
+  panel.role = 'tabpanel';
+  const body = sectionBody(meta.icon, meta.key, BUILDERS[meta.id]());
+  panel.append(body);
+  content.append(panel);
+  applyIcons(panel);
+}
+
+function isDirty() {
+  return JSON.stringify(draft) !== JSON.stringify(saved);
+}
+
+function markDirty() {
+  const dirty = isDirty();
+  document.body.classList.toggle('is-dirty', dirty);
+  const text = document.getElementById('saveStateText');
+  text.textContent = t(dirty ? 'settings.unsaved' : 'settings.saved');
+  text.setAttribute('data-i18n', dirty ? 'settings.unsaved' : 'settings.saved');
+  document.getElementById('btnSave').disabled = !dirty || busy;
+  document.body.dataset.dirty = String(dirty);
+}
+
+function showToast(key, tone) {
+  const bar = document.getElementById('status-bar');
+  bar.textContent = t(key);
+  bar.classList.add('visible');
+  if (tone) bar.dataset.tone = tone;
+  clearTimeout(showToast.timer);
+  showToast.timer = setTimeout(() => {
+    bar.classList.remove('visible');
+  }, 2400);
 }
 
 async function save() {
-  saved = await writeSettings(draft);
-  draft = clone(saved);
-  rerender();
-}
-
-function reset() {
-  draft = clone(saved);
-  applyTheme(draft.appearance.theme);
-  rerender();
+  if (!isDirty() || busy) return;
+  busy = true;
+  document.getElementById('btnSave').disabled = true;
+  saved = clone(draft);
+  await writeSettings(draft);
+  busy = false;
+  markDirty();
+  showToast('settings.saved');
 }
 
 async function init() {
   saved = await readSettings();
   draft = clone(saved);
+  await initI18n(draft.appearance.language);
+  applyIcons(document);
+  applyStatic(document);
   applyTheme(draft.appearance.theme);
   watchSystemTheme(() => draft.appearance.theme);
-  await initI18n(draft.appearance.language);
-
-  byId('version').textContent = 'v' + api.runtime.getManifest().version;
-  document.title = t('settings.title');
+  document.getElementById('versionBadge').textContent = 'v' + api.runtime.getManifest().version;
+  document.getElementById('footerAuthorText').textContent = t('settings.footerAuthor');
 
   renderTabs();
-  renderPanel();
+  renderContent();
   markDirty();
 
-  byId('save').addEventListener('click', save);
-  byId('reset').addEventListener('click', reset);
+  document.getElementById('btnSave').addEventListener('click', save);
+  document.getElementById('btnReset').addEventListener('click', () => {
+    draft = clone(saved);
+    renderTabs();
+    renderContent();
+    applyTheme(draft.appearance.theme);
+    markDirty();
+  });
+
   window.addEventListener('beforeunload', (event) => {
-    if (JSON.stringify(normalizeSettings(draft)) !== JSON.stringify(saved)) {
-      event.preventDefault();
-      event.returnValue = '';
-    }
+    if (!isDirty()) return;
+    event.preventDefault();
+    event.returnValue = '';
   });
 }
 
-init();
+document.addEventListener('DOMContentLoaded', init);

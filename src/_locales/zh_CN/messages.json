@@ -8,17 +8,17 @@
   "actionTitle": {
     "message": "Huddler — 原生标签组整理"
   },
-  "popup.tabs": {
-    "message": "标签页"
+  "popup.huddle": {
+    "message": "抱团整理"
   },
-  "popup.groups": {
-    "message": "分组"
+  "popup.huddling": {
+    "message": "正在抱团…"
   },
   "popup.readyTitle": {
     "message": "{count} 组可以抱团"
   },
   "popup.readyHint": {
-    "message": "只整理已经打开的页面，不关标签，不搬已有分组。"
+    "message": "只整理已经打开的标签页，不关标签，也不动你已有的分组。"
   },
   "popup.doneTitle": {
     "message": "都抱好了"
@@ -38,29 +38,23 @@
   "popup.unsupportedHint": {
     "message": "Huddler 需要 tabGroups API（Firefox 142+ 或 Chrome 116+）。"
   },
-  "popup.huddle": {
-    "message": "抱团整理"
+  "popup.sectionStatus": {
+    "message": "抱团"
   },
-  "popup.huddling": {
-    "message": "正在抱团…"
+  "popup.sectionPreview": {
+    "message": "预览"
   },
-  "popup.preview": {
-    "message": "先看一眼"
+  "popup.sectionThisSite": {
+    "message": "这个站点"
   },
-  "popup.hidePreview": {
-    "message": "收起预览"
+  "popup.previewNote": {
+    "message": "这只是预览，点抱团之前什么都不会动。"
+  },
+  "popup.previewEmpty": {
+    "message": "暂时没有可预览的内容。"
   },
   "popup.noWork": {
     "message": "暂时没有可整理的标签页。"
-  },
-  "popup.dontGroup": {
-    "message": "不要整理这个站点"
-  },
-  "popup.excluded": {
-    "message": "这个站点已排除"
-  },
-  "popup.settings": {
-    "message": "设置"
   },
   "popup.create": {
     "message": "新建 · {count}"
@@ -74,8 +68,29 @@
   "popup.counts": {
     "message": "{tabs} 个标签页 · {groups} 个分组"
   },
+  "popup.blockSite": {
+    "message": "不要整理这个站点"
+  },
+  "popup.unblockSite": {
+    "message": "重新整理这个站点"
+  },
+  "popup.blockSiteHint": {
+    "message": "在撤销之前，每次抱团都会跳过它。"
+  },
+  "popup.siteExcluded": {
+    "message": "这个站点已跳过。"
+  },
+  "popup.settings": {
+    "message": "设置"
+  },
+  "popup.theme": {
+    "message": "主题"
+  },
   "settings.title": {
     "message": "Huddler 设置"
+  },
+  "settings.titleSuffix": {
+    "message": "设置"
   },
   "settings.general": {
     "message": "常规"
@@ -83,11 +98,11 @@
   "settings.grouping": {
     "message": "分组"
   },
-  "settings.appearance": {
-    "message": "外观"
-  },
   "settings.rules": {
     "message": "规则"
+  },
+  "settings.appearance": {
+    "message": "外观"
   },
   "settings.about": {
     "message": "关于"
@@ -132,7 +147,7 @@
     "message": "主机名"
   },
   "settings.normalizationRegistrable": {
-    "message": "站点（eTLD+1）"
+    "message": "站点"
   },
   "settings.stripWww": {
     "message": "忽略 www."
@@ -154,6 +169,33 @@
   },
   "settings.color": {
     "message": "颜色"
+  },
+  "settings.colorGrey": {
+    "message": "灰"
+  },
+  "settings.colorBlue": {
+    "message": "蓝"
+  },
+  "settings.colorRed": {
+    "message": "红"
+  },
+  "settings.colorYellow": {
+    "message": "黄"
+  },
+  "settings.colorGreen": {
+    "message": "绿"
+  },
+  "settings.colorPink": {
+    "message": "粉"
+  },
+  "settings.colorPurple": {
+    "message": "紫"
+  },
+  "settings.colorCyan": {
+    "message": "青"
+  },
+  "settings.colorOrange": {
+    "message": "橙"
   },
   "settings.theme": {
     "message": "主题"
@@ -194,6 +236,12 @@
   "settings.remove": {
     "message": "移除"
   },
+  "settings.none": {
+    "message": "还没有。"
+  },
+  "settings.invalidHost": {
+    "message": "这看起来不像一个主机名。"
+  },
   "settings.rulesSoon": {
     "message": "域名合组（把几个站点放进同一个分组）v0.3 再来。"
   },
@@ -203,28 +251,55 @@
   "settings.capabilities": {
     "message": "浏览器能力"
   },
-  "settings.capsOk": {
-    "message": "原生标签组可用"
+  "settings.capGroup": {
+    "message": "创建分组"
   },
-  "settings.capsMissing": {
-    "message": "缺少：{list}"
+  "settings.capUngroup": {
+    "message": "解散分组"
+  },
+  "settings.capQuery": {
+    "message": "读取分组"
+  },
+  "settings.capUpdate": {
+    "message": "修改分组外观"
+  },
+  "settings.capYes": {
+    "message": "支持"
+  },
+  "settings.capNo": {
+    "message": "不支持"
   },
   "settings.privacy": {
     "message": "隐私"
   },
   "settings.privacyHint": {
-    "message": "不联网、不统计、不要 host 权限。标签页信息只留在本机。"
+    "message": "不发网络请求、不做统计、不要 host 权限。标签页信息不离开这台设备。"
+  },
+  "settings.aboutBody": {
+    "message": "Huddler 把同站点的标签页收进浏览器原生分组。一次点击，没有侧边栏，什么都不会被关掉。"
   },
   "settings.project": {
     "message": "源码与问题反馈"
   },
+  "settings.footerGithub": {
+    "message": "GitHub"
+  },
+  "settings.footerPrivacy": {
+    "message": "不收集任何数据"
+  },
+  "settings.footerAuthor": {
+    "message": "由 farfaraway 制作"
+  },
   "settings.footer": {
-    "message": "GPL-3.0-only · 为标签页太多的人做的"
+    "message": "GPL-3.0-only · 给标签页永远开太多的人"
   },
-  "settings.none": {
-    "message": "还没有。"
+  "popup.preview": {
+    "message": "预览"
   },
-  "settings.invalidHost": {
-    "message": "这看起来不像主机名。"
+  "popup.hidePreview": {
+    "message": "收起预览"
+  },
+  "popup.countsOne": {
+    "message": "{tabs} 个标签页 · {groups} 个分组"
   }
 }

@@ -165,6 +165,15 @@ export function createController(api) {
       return { settings };
     }
 
+    if (type === 'include-host') {
+      const host = String(message.host || '').trim().toLowerCase();
+      if (host) {
+        settings.rules.excludedDomains = settings.rules.excludedDomains.filter((entry) => entry !== host);
+        await api.storage.local.set({ [SETTINGS_KEY]: settings });
+      }
+      return { settings };
+    }
+
     if (type === 'get-state') {
       const windowId = await currentWindowId(message.windowId);
       if (typeof windowId !== 'number') return { error: 'no-window', unsupported };

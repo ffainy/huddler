@@ -1,261 +1,226 @@
 # Huddler 界面设计
 
-> 本文件定义视觉语言、组件规格、两个界面的布局与文案。
-> 实现约定：Glimpser 的 token 分层、组件语义、双主题配色原样继承；Huddler 只做信息架构上的差异化（popup 状态卡）。
+> 本文件记录**已实现**的界面规格（v0.1.0，2026-12-03）。视觉语言不是重新设计的：`src/css/foundation.css`、
+> `components.css`、`popup.css`、`settings.css` 的 Glimpser 部分逐行照搬，Huddler 只在这些文件末尾追加自己的
+> 布局段与品牌信息。改视觉前先改 Glimpser，再同步过来。
 
 ## 1. 设计立场
 
-**继承 Glimpser 的：** token 分层（原始值 + 语义角色）、role-first 命名、dark/light 双主题、卡片式分区、
-toggle/segmented/slider 的尺寸与手感、设置页"草稿 + 脏状态 + 显式保存"模型、popup 即改即存、
-i18n 的 `data-i18n` 属性方案、Lucide 图标 + data-icon 内联注入。
+**完整继承 Glimpser 的：**
 
-**保持 Glimpser 的：**
+- token 分层：`--gs-*` 原语（foundation.css）+ 语义别名（components.css）
+- role-first 命名、`[data-dp-theme="dark"|"light"]` 双主题、深色森林绿 + 金橙点缀 / 浅色暖黄琥珀 + 紫灰点缀
+- 字体、间距、圆角、动效、阴影、inset 高光、控件尺寸与手感
+- popup 即改即存；设置页"草稿 + 脏状态 + 显式保存"
+- `data-i18n` 属性方案 + 运行时加载 `_locales`；Lucide 图标 + `data-icon` 内联注入
 
-- 配色**一像素都不改**。深色 = 森林绿底 + 薄荷灰绿 accent + 金橙 support；浅色 = 暖黄琥珀底 + 紫灰 accent + 琥珀 support。这两个主题是已经调好的成熟方案，Huddler 没有理由重做。
-- 品牌标记、按钮手感、卡片浮起方式、toggle/segmented 的尺寸全部照搬。
+**只改信息架构（Huddler 自己的部分）：**
 
-**改成 Huddler 的（只动信息架构）：**
-
-- popup 从"一堆开关"改为**状态卡 + 单一主行动**：这个产品的核心体验是"看一眼，点一下"。
-- 信息层级更克制：popup 只放 3 个可交互项，其余全部进设置页。
+- popup 从"一堆开关"改成**状态卡 + 单一主行动**：看一眼，点一下。
+- popup 只留 3 个交互项：Huddle now / Preview / Don't group this site；其余进设置页。
+- 设置页五个 tab（General / Grouping / Rules / Appearance / About），Rules 目前只有排除列表，域名合组 v0.3 才出现。
 
 ## 2. 主题与 token
 
-所有组件只允许引用语义 token，不写死颜色（由 `theme-tokens.test.mjs` 校验）。
+实际使用的语义别名（components.css 开头）：
 
-| 角色 | dark | light | 用途 |
-| --- | --- | --- | --- |
-| `--bg` | `#1A1F1C` | `#f8f1e4` | 页面底色 |
-| `--surface` | `rgb(255 255 255 / .03)` | `rgb(62 52 74 / .04)` | 次级面、分区底 |
-| `--surface-card` | `rgb(36 47 41 / .92)` | `rgb(255 252 246 / .92)` | 卡片 |
-| `--surface-raised` | `#2C3731` | `#fffdf9` | 控件、分段选中 |
-| `--surface-sunken` | `#1D2320` | `#fffdf9` | 输入框、关闭态开关 |
-| `--border` | `rgb(219 239 228 / .10)` | `rgb(62 52 74 / .12)` | 常规描边 |
-| `--border-strong` | `rgb(219 239 228 / .18)` | `rgb(62 52 74 / .20)` | hover / 选中描边 |
-| `--text` | `rgb(233 243 238 / .94)` | `rgb(46 39 54 / .94)` | 主文本 |
-| `--text-dim` | `rgb(178 196 186 / .86)` | `rgb(95 86 104 / .88)` | 说明文本 |
-| `--text-muted` | `#8EA297` | `#756a80` | 元信息、禁用 |
-| `--accent-rgb` | `192 217 204` | `91 81 105` | 品牌主色（薄荷灰绿 / 紫灰） |
-| `--accent` | `rgb(var(--accent-rgb))` | 同左 | 主按钮、开关开态、进度 |
-| `--accent-strong` | `#EAF6F0` | `#3D3649` | 强调文本/图标 |
-| `--accent-contrast` | `rgb(23 33 28)` | `rgb(255 252 246)` | 主按钮上的文字 |
-| `--support` | `#E3AE51` | `#D99A4A` | 金橙点缀（深）/ 琥珀点缀（浅）：链接、组色图例 |
-| `--support-text` | `#F1C880` | `#9A5612` | support 上的文本 |
-| `--danger` | `#F27A7A` | `#B3403F` | 破坏性操作、错误 |
-| `--success` | `#8FCF9B` | `#3F7A52` | 已保存、完成 |
-| `--ring` | `rgb(192 217 204 / .55)` | `rgb(91 81 105 / .70)` | focus 环 |
-| `--inset-highlight` | `rgb(255 255 255 / .06)` | `rgb(255 255 255 / .78)` | 顶部 1px 高光 |
-| `--shadow-card` | `0 18px 40px rgb(5 9 7 / .34)` | `0 16px 40px rgb(82 61 38 / .12)` | 卡片浮起 |
+| 别名 | 来源原语 | 用途 |
+| --- | --- | --- |
+| `--bg-primary` | `--gs-settings-surface-page` | 页面底色 |
+| `--bg-secondary` | `--gs-settings-surface-card` | 卡片 |
+| `--bg-tertiary` | `--gs-settings-surface-subtle` | 次级面 |
+| `--input-bg` | `--gs-settings-surface-input` | 输入框 |
+| `--card-bg` | `--gs-settings-surface-elevated` | 抬升卡片 |
+| `--text-primary` | `--gs-settings-foreground` | 主文本 |
+| `--text-secondary` | `--gs-settings-foreground-dim` | 控件标签 |
+| `--text-muted` | `--gs-settings-foreground-muted` | 说明、元信息 |
+| `--border-color` | `--gs-settings-border` | 常规描边 |
+| `--section-border` | `--gs-settings-border-subtle` | 行分隔 |
+| `--section-shadow` | `--gs-settings-shadow-section` | 卡片浮起 |
+| `--accent-color` | `--gs-settings-accent` | 主按钮、开态、分区图标 |
+| `--accent-hover` | `--gs-settings-accent-hover` | 主按钮 hover |
+| `--accent-contrast` | `--gs-settings-accent-contrast` | 主按钮文字 |
+| `--link-color` | `--gs-settings-link` | 链接 |
 
-主题切换：`html[data-theme="dark"|"light"]`，`system` 由 JS 解析 `prefers-color-scheme` 后写入具体值。
-两组 token **必须键完全对齐**（测试断言），组件只消费语义层。
+错误态：`--gs-danger-rgb`（dark `242 122 122`）派生 `--gs-danger-bg-strong`、`--gs-danger-border-strong`、`--gs-danger-text`，用于 banner 与删除按钮。
 
-> 数值逐条抄自 `Glimpser/src/css/foundation.css` 的 `[data-dp-theme="dark"]` 与 `[data-dp-theme="light"]` 主题块（accent / support / surface / text 全部一致），只去掉 preview 专用 token。**不许自作主张改色**；要改先改 Glimpser。
-> 主题切换：`[data-theme="dark"|"light"]`，`system` 由 JS 解析 `prefers-color-scheme`。两组 token 键必须完全对齐（theme-tokens 测试断言）。
+原生组色（foundation.css 两个主题块各追加 9 个 `--group-*`，供预览圆点使用）：
+
+| token | dark | light |
+| --- | --- | --- |
+| `--group-grey` | `#8b9498` | `#767b7e` |
+| `--group-blue` | `#6f9fd8` | `#3f74b0` |
+| `--group-red` | `#d97070` | `#b4473f` |
+| `--group-yellow` | `#d9c05f` | `#9a7c1f` |
+| `--group-green` | `#82bd90` | `#3f7a52` |
+| `--group-pink` | `#d984b8` | `#a84f86` |
+| `--group-purple` | `#9f86d8` | `#6b53a8` |
+| `--group-cyan` | `#6fc0c0` | `#357f7f` |
+| `--group-orange` | `#dfa06a` | `#a9632a` |
+
+主题切换：`applyTheme()` 同时写 `html[data-dp-theme]`、`html[data-theme]` 与 `style.colorScheme`；`system` 由 JS 解析 `matchMedia("(prefers-color-scheme: dark)")` 并监听变化（仅当偏好仍为 system 时重应用）。
+`theme-tokens.test.js` 断言：两个 `[data-dp-theme]` 块的 token 键集合完全相同（>40 键）、9 个组色两主题都有、组件里每个 `var(--x)` 都由某个 CSS 文件声明。
 
 ## 3. 基础规范
 
-**字体**
+字体栈：`--gs-font-family` → `system-ui, -apple-system, "Segoe UI", Roboto, "Microsoft YaHei", sans-serif`。
+字号：`--gs-font-size-base 14`、caption 11、body 13、tab-label 16；控件标签 13/600，副标题 12/400 `--text-muted`。数字用 `font-variant-numeric: tabular-nums`。
 
-    -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", "PingFang SC",
-    "Hiragino Sans GB", "Microsoft YaHei", sans-serif
+间距沿用 `--gs-space-*`：2 / 4 / 6 / 8 / 10 / 12 / 14 / 18 / 28 / 32。
+圆角：action 6、badge 10、icon 14、lg 16、icon-large 18、surface 28、pill 999。
+动效：`--gs-motion-fast 0.15s`、base 0.2s、slow 0.45s + `--gs-ease-standard cubic-bezier(0.23, 1, 0.32, 1)`；`prefers-reduced-motion: reduce` 只保留透明度变化。
 
-| 级别 | 字号 / 行高 / 字重 | 场景 |
+## 4. 组件清单（实现位置）
+
+| 组件 | 规格 / 用法 | 实现 |
 | --- | --- | --- |
-| display | 22 / 28 / 700 | popup 数字（12 tabs） |
-| title | 16 / 22 / 600 | 卡片标题、品牌名 |
-| body-lg | 14 / 20 / 600 | 控件标签 |
-| body | 13 / 19 / 400 | 说明文本 |
-| small | 12 / 16 / 500 | 提示、footer |
-| caption | 11 / 14 / 600 + 0.02em | 版本徽章、状态标签 |
-
-数字一律 `font-variant-numeric: tabular-nums`。
-
-**间距**：4 / 8 / 12 / 16 / 20 / 24 / 32。
-**圆角**：`--radius-xs 6px`、`--radius-control 12px`、`--radius-card 16px`、`--radius-lg 24px`、`--radius-pill 999px`。
-**动效**：`--ease: cubic-bezier(.23,1,.32,1)`；`--motion-fast 120ms`、`--motion-base 180ms`、`--motion-slow 320ms`。
-`prefers-reduced-motion: reduce` 时去掉位移与缩放，只保留透明度变化。
-
-## 4. 组件规格
-
-| 组件 | 规格 | 状态 |
-| --- | --- | --- |
-| **btn primary** | 高 40，内边 0 16，radius-control，accent 背景 + `--accent-contrast` 文字，顶部 inset 高光，hover 上移 1px 并提亮，active 回位 | default / hover / active / focus-visible / disabled(40% 透明) / loading |
-| **btn secondary** | 高 40，surface-raised，border，text 主色 | 同上 |
-| **btn ghost** | 高 32，透明背景，hover 出现 surface-raised | 同上 |
-| **icon-btn** | 30×30，radius-xs，居中 16px 图标 | hover surface-raised；focus 环 |
-| **toggle** | 44×24，radius-pill；knob 18，内缩 3；关：surface-sunken + border；开：accent 渐变 | off / on / focus / disabled |
-| **segmented** | 高 32，容器 surface-sunken + 1px border，radius-control；选中项 surface-raised + inset 高光 + 主文本，未选中 text-dim | 2–3 段 |
-| **slider** | 轨道高 4，radius-pill，已选段 accent；thumb 16、白/主色、2px 描边；右侧数值 text-dim tabular | 拖动中 thumb 放大 1.06 |
-| **input** | 高 36，surface-sunken，border，radius-control；focus 时 border 变 accent + ring 3px | 错误时 border danger |
-| **chip** | 高 26，radius-pill，surface-raised + border，文本 12/500，尾部 × 20×20 | hover 描边加强；× 点击有 120ms 退场 |
-| **card** | radius-card，surface-card，border，shadow-card，内边 16；顶部 1px inset 高光 | — |
-| **section-title** | 12/600，letter-spacing .06em，text-muted，大写（中文不加字距），左侧 16px 图标 | — |
-| **setting-row** | 最小高 44，上下内边 10；左侧 label-main 14/600 + label-hint 12/400 text-dim；右侧控件；行间 1px 分隔（最后一行无） | hover 背景 surface-raised/40 |
-| **status-bar** | 高 32，左右 16，底部 border；左：8px 圆点（success/accent/danger）+ 文本 12/500；右：可选的次要操作 | idle / busy / error |
-| **banner** | radius-control，内边 12/14，support 左侧 2px 竖线 + 背景 support 8% 透明 | info / warn（danger 色） |
-| **group-swatch** | 8px 圆点 + 原生组色；仅在预览中使用（浏览器渲染真实颜色） | — |
-| **preview-list** | 每行：组色点 + 组标题 + "3 tabs" + 展开后 tab 标题列表（最多 5 条 + "还有 N 个"） | 空态 "没有要整理的标签页" |
-| **empty-state** | 垂直居中，图标 28px text-muted，标题 14/600，说明 12 text-dim，可选按钮 | — |
+| section-body | 卡片：`--bg-secondary`、1px `--border-color`、radius 16、内边 18 | components.css |
+| section-title | 分区标题：20px 分区图标（accent）+ 13/600 文案 + 细分隔 | components.css |
+| setting-row | 上下 16，行间 1px `--border-color`；左 label-main + label-hint，右控件 | components.css |
+| toggle | 44×24，knob 18，开态 accent；focus 环 | components.css |
+| segmented | 容器 `--input-bg`，选中项抬升 + accent 文字（Glimpser 原样） | components.css |
+| btn primary / secondary | 设置页用 Glimpser 尺寸；popup 覆写为高 34、两个按钮各占一半（gap 6） | popup.css 末尾 |
+| icon-btn | 30×30，header 齿轮 | components.css |
+| theme-switch | 三段图标（monitor / sun / moon），选中项 pills | popup.css |
+| chip（blacklist-item） | radius pill，`--bg-secondary` + 边框，尾部 14px × 删除按钮 | settings.css |
+| swatch | 20px 圆，9 色；`[aria-pressed=true]` 双环 | settings.css |
+| preview-list | 每行组色点 9px + 组名（省略号）+ meta；行间 1px `--section-border` | popup.css |
+| banner | danger 背景/描边/文字，popup 错误条 | popup.css |
+| save-state | 8px 圆点（idle 灰 / dirty 金）+ 文案 + `aria-live=polite` | settings.css / settings.js |
+| status-bar | 页面底部 toast，`data-tone=error` 时 danger | settings.css |
+| about rows | 左侧 14px 图标 + 标签，右侧值；Source 行是 pill 链接 | settings.css |
 
 ## 5. popup
 
-尺寸：**宽 320px，高自适应，min 240 / max 560（超出滚动）**。无横向滚动。
+宽 **300px**（Glimpser 原值），高自适应，不横向滚动。
 
-    ┌────────────────────────────────────────┐
-    │  ◈  Huddler              v0.1.0   ◐  ⚙ │  header 48px
-    ├────────────────────────────────────────┤
-    │                                        │
-    │   12            4                      │  display 数字 + 标签
-    │   tabs          groups                 │
-    │                                        │
-    │   3 groups ready to huddle             │  status 13 text-dim
-    │                                        │
-    │   ┌──────────────────────────────────┐ │
-    │   │           Huddle now             │ │  primary 40
-    │   └──────────────────────────────────┘ │
-    │   ┌──────────────────────────────────┐ │
-    │   │  Preview                          │ │  secondary 40
-    │   └──────────────────────────────────┘ │
-    │                                        │
-    ├────────────────────────────────────────┤
-    │  Auto-group                      [ ○ ] │  setting-row
-    │  Don't group github.com          [ ○ ] │  setting-row（当前站点）
-    ├────────────────────────────────────────┤
-    │  Settings                      v0.1.0  │  footer 32
-    └────────────────────────────────────────┘
+    ┌──────────────────────────────────────────┐
+    │  ◈ Huddler  v0.1.0      ◐ ◑ ◒      ⚙   │  header 48
+    ├──────────────────────────────────────────┤
+    │  ▤ Huddle                                │  section-title
+    │                                          │
+    │  3 groups ready to huddle                │  status-title 15/650
+    │  Only open tabs move. No tab is closed,  │  status-hint 12 muted
+    │  no existing group is touched.           │
+    │  ┌────────────────┬──────────────────┐   │
+    │  │   Huddle now   │     Preview      │   │  btn 34 ×2
+    │  └────────────────┴──────────────────┘   │
+    ├──────────────────────────────────────────┤
+    │  ◉ Preview            (点击后展开)        │  section（hidden）
+    │  Preview only — nothing moves until...   │  preview-note
+    │  ● github.com          New group · 2     │  preview-item
+    │  ● news.ycombinator.com  Join group · 2  │
+    ├──────────────────────────────────────────┤
+    │  ⌘ This site                             │
+    │  Don't group this site          [ ○ ]    │  setting-row + toggle
+    │  github.com                              │  label-hint
+    ├──────────────────────────────────────────┤
+    │  12 tabs · 1 group                       │  footer 11 muted
+    └──────────────────────────────────────────┘
 
-状态机：
+状态机（`popup.js` 的 `render()`）：
 
-| 状态 | 数字区 | 状态行 | 主按钮 |
+| 状态 | 标题 / 提示 | 按钮 | preview |
 | --- | --- | --- | --- |
-| ready（有候选） | `12 tabs` / `4 groups` | `3 groups ready to huddle` | Huddle now，可用 |
-| done（全已归位） | 同上 | `Everything's huddled` | Huddle now，次级样式，点击无写操作 |
-| few（< 阈值） | `1 tab` / `0 groups` | `Open a couple more tabs first` | 禁用 |
-| unsupported | — | 说明卡 + 最低版本 | 禁用 |
-| busy | 骨架占位 | `Huddling…` | 禁用 + 内联 spinner |
-| error | 恢复 | `Couldn't finish — N tabs left` + 重试 | 可用 |
+| ready（hasWork） | `{count} groups ready to huddle` / readyHint | 两个都可用 | 可展开 |
+| done（无工作但已有组） | `Everything's huddled` / doneHint | 主按钮禁用、次级禁用 | 隐藏 |
+| few（无组且候选不足） | `Open a couple more tabs first` / fewHint | 禁用 | 隐藏 |
+| busy | `Huddling…` | 全禁用 | 保持 |
+| unsupported / error | `This browser cannot group tabs natively` / hint；错误另出 banner | 禁用 | 隐藏 |
 
-"Don't group `host`" 只对 http/https 的、当前活动 tab 显示；点击即写入 `rules.excludedDomains` 并即时保存。
-自动分组开关在 v0.1 显示为禁用 + `Coming in v0.2` 提示。
+- Huddle now：`get-state` → 按 `hasWork` 显示，点击发 `huddle`（mode=manual），完成后刷新并恢复按钮。
+- Preview：只读 `get-state.preview`，不 apply；`aria-expanded` 与文案同步。
+- This site：取活动 tab 的 http(s) 主机名（去 www）；toggle 直接 `exclude-host` / `include-host`，即改即存。非 http(s) 页面隐藏该区。
+- 主题三键：读 `settings.appearance.theme`，点击即 `applyTheme` + 写盘；方向键 / Home / End 在 radiogroup 内移动焦点。
+- footer 用 `popup.counts`，只有 1 个组时用 `popup.countsOne`。
 
 ## 6. 设置页
 
-宽度：容器 `max-width 860px`，左右内边 28；小屏 < 640 时 20。
+容器 `max-width: 700px`（Glimpser 原值），内边 `24px 20px calc(action-bar + 28px)`；<520px 时内边收窄。sticky action bar 高 64，底部分隔线。
 
-    ┌──────────────────────────────────────────────────────────┐
-    │  ◈ Huddler        Native tab groups that keep themselves  │  header
-    │                   tidy.                      v0.1.0       │
-    ├──────────────────────────────────────────────────────────┤
-    │  General   Grouping   Rules   Appearance   About          │  tabs (横向)
-    ├──────────────────────────────────────────────────────────┤
-    │  ┌────────────────────────────────────────────────────┐  │
-    │  │  BEHAVIOR                                          │  │
-    │  │  Auto-group                              [  ○  ]   │  │
-    │  │  Groups new tabs quietly, a beat after you settle. │  │
-    │  │  ──────────────────────────────────────────────    │  │
-    │  │  Scope          [ This window | All windows ]      │  │
-    │  │  Include pinned tabs                     [  ○  ]   │  │
-    │  └────────────────────────────────────────────────────┘  │
-    │  ┌────────────────────────────────────────────────────┐  │
-    │  │  TRIGGERS                                          │  │
-    │  │  New tab                                 [  ●  ]   │  │
-    │  │  URL change                              [  ●  ]   │  │
-    │  │  Tab moved                               [  ●  ]   │  │
-    │  │  Tab focused                             [  ○  ]   │  │
-    │  └────────────────────────────────────────────────────┘  │
-    ├──────────────────────────────────────────────────────────┤
-    │  ● All changes saved           [ Reset ]  [ Save ]       │  sticky bar
-    └──────────────────────────────────────────────────────────┘
+    ┌────────────────────────────────────────────────────────┐
+    │  ◈ Huddler settings  v0.1.0                            │  header
+    ├────────────────────────────────────────────────────────┤
+    │  General   Grouping   Rules   Appearance   About       │  tabs（药丸）
+    ├────────────────────────────────────────────────────────┤
+    │  ┌──────────────────────────────────────────────────┐  │
+    │  │  General                                         │  │
+    │  │  Group automatically                    [  ○ ]   │  │  disabled（v0.2）
+    │  │  Include pinned tabs                    [  ○ ]   │  │
+    │  │  Smallest group              [ 2 | 3 | 4 ]       │  │
+    │  └──────────────────────────────────────────────────┘  │
+    ├────────────────────────────────────────────────────────┤
+    │  Huddler        GitHub                                 │  footer-top
+    │  No data collection        ♥ made by farfaraway        │  footer-bottom
+    ├────────────────────────────────────────────────────────┤
+    │  ● All changes saved          [ Reset ]   [ Save ]     │  action-bar 64
+    └────────────────────────────────────────────────────────┘
 
-五个 tab：
+五个 tab 的实际内容：
 
-1. **General**：Auto-group（含 hint）、Scope、Include pinned、Triggers 四行、Debounce slider（200–1500ms）。
-2. **Grouping**：Strategy（segmented：Domain / Rules(v0.3 禁用) / Similar(v0.4 禁用)）、Normalization、Strip www、Minimum group size（slider 2–5）、Colors（deterministic / fixed + 色块选择）、Collapse new groups、Sort（仅 none 可用）、**Preview 面板**（见下）。
-3. **Rules**：**Domain groups**（v0.3，核心差异化功能）→ 列表 + 新增编辑器：组名输入、域名 chip 输入（回车添加，支持 `*.suffix`）、可选颜色圆点、删除；跨组重复域名就地警告；空态文案说明"把不同站点并进一个组"。其后是 Excluded domains（chip 输入）、Excluded URL prefixes（文本行列表）、Custom rules（v0.3 空态）。
-4. **Appearance**：Theme（System / Light / Dark 三段）、Language（Auto / English / 简体中文）。
-5. **About**：版本、能力表（分组/解散/折叠/颜色，✅ 或 —）、权限说明、隐私承诺、项目链接、许可。
+1. **General** — Auto-group（灰显，提示 "Coming in v0.2"）、Include pinned tabs、Smallest group（2/3/4 分段）。
+2. **Grouping** — Normalization（hostname / registrableDomain）、Strip www、Color mode（deterministic / fixed）；fixed 时出现 9 色 swatch 行，点击改 `draft.grouping.fixedColor`。
+3. **Rules** — 排除主机名 chips（尾部 × 删除）+ 输入框 + Add；主机名正则校验，非法显示 `settings.invalidHost`；底部说明"一行一个 host，支持 *.example.com"；域名合组提示 v0.3。
+4. **Appearance** — Theme（System / Dark / Light，切换即 applyTheme 预览）、Language（Auto / English / 中文，切换即时重渲染）。
+5. **About** — brandMark 54 + 简介；Version、Create groups / Ungroup tabs / Read groups / Update group appearance（能力探测 Yes/No）、Privacy、Source and issues（pill 链接到 github.com/ffainy/huddler）。
 
-**Preview 面板**（Grouping tab 内，差异化功能）：
-
-    ┌────────────────────────────────────────────────────┐
-    │  PREVIEW                              [ This window ]│
-    │  Would create                                      │
-    │   ● github.com      4 tabs   [+]                   │
-    │   ● docs.rs         3 tabs   [+]                   │
-    │  Would join                                        │
-    │   ● news.ycombinator.com   2 tabs                  │
-    │  Would skip                                        │
-    │   Pinned — 2 tabs                                  │
-    │   Too few — example.com     1 tab                  │
-    └────────────────────────────────────────────────────┘
-
-数据来自后台的 `preview` 消息（只 plan，不 apply），永远不产生写调用。
-
-**保存模型**（与 Glimpser 一致）：进入页面时快照设置；任何修改只更新草稿并计算 dirty；
-底部状态条 `● Unsaved changes`；Save 写盘并回到 `All changes saved`；
-Reset 恢复为**当前已保存值**（不是出厂默认），不写盘，只清 dirty；
-离开有未保存修改的页面时，用 `beforeunload` 提示。
-主题/语言与预览面板即时生效（即时预览），但同样需要 Save 才持久化。
+**保存模型**（与 Glimpser 一致）：`saved` / `draft` 两份，任何改动只 update draft 并 `markDirty()`；dirty 时 body `is-dirty`、状态点变金、文案 `Unsaved changes`、Save 解禁；Save 写 `storage.local` 后回 `All changes saved`；Reset 恢复为**已保存值**并清 dirty，不写盘；有未保存修改时离开页面弹 `beforeunload`。主题/语言即时预览，但同样要 Save 才持久化；语言切换后重渲染 tabs 与内容。
 
 ## 7. 反馈规则
 
-- **不弹窗、不通知、不 badge。** 所有反馈在 popup/设置页内完成。
-- 失败：状态行 + 可重试；不把技术错误原文抛给用户（`errors` 只在 About 的调试区可复制）。
-- 空态与禁用态永远附带"为什么"（一句话），不出现纯灰按钮。
-- 加载：骨架屏优先于 spinner；超过 600ms 才显示 `Huddling…`。
+- 不弹窗、不通知、不 badge。所有反馈在 popup / 设置页内完成。
+- 失败：popup 顶部 banner（`popup.error`）+ 可重试；设置页 toast（`#status-bar`）。
+- 空态与禁用态都带"为什么"（hint 一句话），不出现纯灰按钮。
+- 分组中按钮文案 `Huddling…`，完成即恢复。
 
 ## 8. 文案与 i18n
 
-- key 命名：`<surface>.<section>.<item>`，例 `popup.status.ready`、`settings.general.autoGroup.hint`。
-- 不带句子拼接；计数用 `{count}` 占位（`"{count} groups ready"`）。
-- 英文为主文案，中文为本地化；品牌词 Huddler 不翻译，中文可用"抱团"作为动作词。
-- 两语言 messages 必须键集一致（`i18n.test.js` 断言）。
+- messages 在 `src/_locales/{en,zh_CN}/messages.json`，约 100 键；`ui/i18n.js` 运行时 `fetch` 后扁平化，支持 `{name}` 替换；语言偏好 `auto | en | zh_CN`。
+- key 用表面/分区/条目三段式：`popup.readyTitle`、`popup.countsOne`、`settings.capGroup`、`settings.colorGrey`。
+- 两语言键集合必须一致（`i18n.test.js`）；Huddler 自己替换占位符，不走 `chrome.i18n`，因此 messages 无需 placeholders 映射。
 
 核心文案：
 
 | key | en | zh_CN |
 | --- | --- | --- |
-| brand | Huddler | Huddler |
-| popup.action.huddle | Huddle now | 抱团整理 |
-| popup.action.preview | Preview | 先看一眼 |
-| popup.status.ready | {count} groups ready to huddle | {count} 组待抱团 |
-| popup.status.done | Everything's huddled | 都抱好了 |
-| popup.status.few | Open a couple more tabs first | 再多开几个标签页吧 |
-| popup.status.busy | Huddling… | 正在抱团… |
-| popup.unsupported.title | Native tab groups aren't available | 这个浏览器还没有原生标签组 |
-| popup.autoGroup | Auto-group | 自动抱团 |
-| popup.excludeSite | Don't group {host} | {host} 不抱团 |
+| popup.huddle | Huddle now | 抱团整理 |
+| popup.readyTitle | {count} groups ready to huddle | {count} 组待抱团 |
+| popup.readyHint | Only open tabs move. No tab is closed, no existing group is touched. | 只整理打开的标签页，不关闭任何页面，也不动已有分组。 |
+| popup.doneTitle | Everything's huddled | 都抱好了 |
+| popup.few | Open a couple more tabs first | 再多开几个标签页吧 |
+| popup.preview | Preview | 先看一眼 |
+| popup.previewNote | Preview only — nothing moves until you huddle. | 只是预览，点抱团之前什么都不会动。 |
+| popup.create | New group · {count} | 新建分组 · {count} |
+| popup.join | Join group · {count} | 加入分组 · {count} |
+| popup.blockSite | Don't group this site | 这个站点不抱团 |
+| popup.error | Something stopped halfway. Your tabs are untouched. | 中途出了点问题，你的标签页没有被改动。 |
 | settings.saved | All changes saved | 已保存 |
 | settings.unsaved | Unsaved changes | 有未保存的修改 |
-| settings.save | Save | 保存 |
-| settings.reset | Reset | 重置 |
+| settings.footerPrivacy | No data collection | 不收集任何数据 |
+| settings.footerAuthor | made by farfaraway | 由 farfaraway 制作 |
 
-语气：动词开头、句子短、不吓人、不卖萌过度（这是工具，不是聊天）。
+语气：动词开头、句子短、不吓人、不卖萌过度。
 
 ## 9. 品牌与图标
 
-- **品牌标记**：三个圆角矩形错落叠成"抱团"的形状，最前一片带 4px 高光缝隙；右上一颗 2px 圆点表示"标签页"。
-  不用鱼、不用字母 H 硬拼，保持几何抽象，16px 下仍可辨。
-- 源文件：`scripts/assets/logo-icon.svg`；PNG 由 `scripts/icons.js` 用 ImageMagick `magick` 渲染
-  （16/32/48/64/128）。`icons.js` 生成的 PNG 提交入库，避免 CI 依赖 ImageMagick。
-- 界面图标：Lucide 子集，经 `ui/icons.js` 的 `data-icon` 映射内联注入 SVG，尺寸 14/16/18，`stroke-width 1.75`。
-  需要的图标：`layers`、`settings`、`sun`/`moon`/`monitor`、`sparkles`（huddle）、`eye`（preview）、`chevron-down`、`x`、`plus`、`alert-triangle`、`check`。
+- **brandMark**：三条错落圆角胶囊（前两条薄荷/紫灰半透明，第三条金色横带），右下圆点表示标签页；与 `scripts/assets/logo-icon.svg` 同构，几何抽象，16px 下仍可辨。PNG 由 `scripts/icons.js` 用 magick 渲染（16/32/48/64/128，已入库）。
+- 界面图标：`ui/icons.js` 的 `data-icon` 映射，内联 Lucide 子集 SVG（stroke-width 2）：`settings`、`eye`、`layers`、`window`、`globe`、`sliders`、`shield`、`palette`、`info`、`monitor`、`sun`、`moon`、`x`、`tag`。
+- header logo 32px；About 里 54px。
 
 ## 10. 无障碍
 
-- 所有可交互元素可 Tab 到达，`focus-visible` 使用 `--ring` 3px 外环。
-- toggle 用 `role="switch" aria-checked`；segmented 用 `role="radiogroup"` + `role="radio"`。
-- 状态条用 `aria-live="polite"`；错误用 `role="alert"`。
-- 文本对比度 ≥ 4.5:1（`--text-dim` 在两种主题下均已核对）。
-- 支持 200% 缩放：popup 在 400px 宽下不横向溢出（布局用 `min-width:0` + 文本截断）。
-- 键盘：Esc 关闭 popup（浏览器行为）；设置页表单支持 Enter 提交。
+- 全部可交互元素可 Tab 到达，`focus-visible` 用 Glimpser 的 ring token。
+- toggle 是原生 checkbox + `.slider`（label 关联）；segmented 用 `role=radiogroup` + 原生 radio；主题切换 `role=radio` + `aria-checked` + 方向键。
+- save-state 用 `aria-live=polite`；banner 用 `role=alert`。
+- 对比度沿用 Glimpser 已调好的两套主题；中文用系统字体栈。
 
 ## 11. 视觉验收
 
-沿用 Glimpser 的 `_temp/视觉实验室` 工作流（不入库）：
+本地预览 harness 在 `_temp/lab/`（gitignored，不进仓库）：
 
-1. `_temp/lab/index.html` 同时渲染 popup 与设置页，mock 数据覆盖 6 种 popup 状态。
-2. 四张对照截图：popup × {dark, light}、设置页 × {dark, light}（320 / 1120 两个宽度）。
-3. 检查项：token 无硬编码、对比度、focus 环、长文本截断、中文排版（字距/标点）、按钮对齐。
-4. `npm test` 里的 `theme-tokens.test.mjs` 保证 dark/light token 键对齐、组件不越过语义层。
+1. `stub-chrome.js` 伪造 `chrome.storage.local` / `runtime.sendMessage/getURL/getManifest` / `tabs.query`，URL 参数 `?theme=dark|light&lang=en|zh_CN`；`getURL()` 必须返回 `/src/<path>`。
+2. `server.mjs` 在 `127.0.0.1:8787` 服务仓库根；`preview-popup.html` / `preview-settings.html` 把 `../css/` 换成 `/src/css/`，先加载 stub 再 `await import()` 真模块并触发 `DOMContentLoaded`。
+3. 截图：`popup-dark.png`、`popup-light.png`、`settings-dark.png`、`settings-rules-dark.png`、`settings-about-dark.png`、`settings-appearance-light.png`。
+4. 检查项：token 无硬编码、两主题都成立、focus 环、长文本省略、中文排版、按钮对齐、action-bar 不遮挡内容。
+5. `npm test` 的 `theme-tokens.test.js` 保证 token 一致性与组色存在。
+

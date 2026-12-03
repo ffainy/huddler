@@ -354,11 +354,11 @@ MV3 生命周期约定：
 基础 `src/manifest.json` + 两个覆盖文件，构建时深合并：
 
     permissions: ["tabs", "tabGroups", "storage"]
-    action.default_popup: "popup.html"
-    options_ui: { page: "settings.html", open_in_tab: true }
+    action.default_popup: "ui/popup.html"
+    options_ui: { page: "ui/settings.html", open_in_tab: true }
 
-Firefox 覆盖：`browser_specific_settings.gecko` = { id: "huddler@ffainy.dev", strict_min_version: "142.0", data_collection_permissions: { required: ["none"] } }，`background.scripts: ["background.js"]`。
-Chrome 覆盖：`minimum_chrome_version: "116"`，`background.service_worker: "background.js"`。
+Firefox 覆盖：`browser_specific_settings.gecko` = { id: "huddler@ffainy.dev", strict_min_version: "142.0", data_collection_permissions: { required: ["none"] } }，`background.scripts: ["background/main.js"], background.type: "module"`。
+Chrome 覆盖：`minimum_chrome_version: "116"`，`background.service_worker: "background/main.js", background.type: "module"`。
 
 ## 9. 存储与迁移
 
@@ -415,7 +415,7 @@ Chrome 覆盖：`minimum_chrome_version: "116"`，`background.service_worker: "b
       color.test.js
       settings.test.js
       i18n.test.js                # 两语言 key 齐全
-      theme-tokens.test.mjs       # 解析 CSS，主题 token 对齐
+      theme-tokens.test.js        # 解析 CSS，主题 token 对齐 + 组色
 
 `fake-browser.js` 要点：
 

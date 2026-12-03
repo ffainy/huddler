@@ -32,13 +32,14 @@
     │   ├── ui/
     │   │   ├── popup.html / popup.js
     │   │   ├── settings.html / settings.js
+    │   │   ├── appearance.js          # 主题读写 + system 监听
     │   │   ├── i18n.js                # data-i18n 运行时
-    │   │   ├── icons.js               # data-icon → inline SVG
-    │   │   └── css/
-    │   │       ├── foundation.css     # reset + token + 主题
-    │   │       ├── components.css
-    │   │       ├── popup.css
-    │   │       └── settings.css
+    │   │   └── icons.js               # data-icon → inline SVG
+    │   ├── css/
+    │   │   ├── foundation.css         # Glimpser 原样 token + 组色
+    │   │   ├── components.css         # Glimpser 原样组件
+    │   │   ├── popup.css              # Glimpser 原样 + Huddler 段
+    │   │   └── settings.css           # Glimpser 原样 + Huddler 段
     │   ├── _locales/en/messages.json
     │   ├── _locales/zh_CN/messages.json
     │   └── icons/icon{16,32,48,64,128}.png

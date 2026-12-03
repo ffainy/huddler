@@ -11,16 +11,31 @@ const used = (css) => new Set(Array.from(css.matchAll(/var\((--[a-z0-9-]+)/g), (
 
 describe('theme tokens', () => {
   const foundation = read('foundation.css');
-  const tokens = defined(foundation);
-  const files = readdirSync(cssDir).filter((name) => name.endsWith('.css') && name !== 'foundation.css');
+  const files = readdirSync(cssDir).filter((name) => name.endsWith('.css'));
+  const tokens = new Set(files.flatMap((file) => [...defined(read(file))]));
 
-  it('defines the core semantic tokens', () => {
-    for (const token of ['--bg', '--surface-card', '--border', '--text', '--text-dim', '--accent', '--support', '--danger', '--ring']) {
+  it('defines the semantic tokens the UI depends on', () => {
+    for (const token of [
+      '--gs-settings-surface-page',
+      '--gs-settings-surface-card',
+      '--gs-settings-foreground',
+      '--gs-settings-accent',
+      '--gs-settings-danger',
+      '--gs-settings-ring',
+      '--bg-secondary',
+      '--text-primary',
+      '--text-muted',
+      '--border-color',
+      '--accent-color',
+      '--accent-contrast',
+      '--group-blue',
+      '--group-orange',
+    ]) {
       expect(tokens.has(token), token).toBe(true);
     }
   });
 
-  it('only uses tokens that foundation declares', () => {
+  it('only uses tokens that some stylesheet declares', () => {
     const missing = [];
     for (const file of files) {
       for (const token of used(read(file))) {
@@ -33,6 +48,7 @@ describe('theme tokens', () => {
 
 function block(css, needle) {
   const at = css.indexOf(needle);
+  if (at === -1) throw new Error('missing block ' + needle);
   const open = css.indexOf('{', at);
   let depth = 0;
   for (let i = open; i < css.length; i += 1) {
@@ -47,16 +63,18 @@ function block(css, needle) {
 
 describe('theme parity', () => {
   const foundation = read('foundation.css');
-  it('keeps the media-query and explicit dark blocks in sync', () => {
-    const media = defined(block(foundation, '@media (prefers-color-scheme: dark)'));
-    const explicit = defined(block(foundation, ":root[data-theme='dark']"));
-    expect([...explicit].sort()).toEqual([...media].sort());
+  const dark = defined(block(foundation, '[data-dp-theme="dark"]'));
+  const light = defined(block(foundation, '[data-dp-theme="light"]'));
+
+  it('defines both themes with the same token set', () => {
+    expect(dark.size).toBeGreaterThan(40);
+    expect([...dark].sort()).toEqual([...light].sort());
   });
 
-  it('keeps the media-query and explicit light blocks in sync', () => {
-    const media = defined(block(foundation, '@media (prefers-color-scheme: light)'));
-    const explicit = defined(block(foundation, ":root[data-theme='light']"));
-    expect([...explicit].sort()).toEqual([...media].sort());
+  it('keeps group colors in both themes', () => {
+    for (const color of ['grey', 'blue', 'red', 'yellow', 'green', 'pink', 'purple', 'cyan', 'orange']) {
+      expect(dark.has('--group-' + color), color).toBe(true);
+      expect(light.has('--group-' + color), color).toBe(true);
+    }
   });
 });
-

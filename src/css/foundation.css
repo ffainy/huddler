@@ -1,182 +1,718 @@
-/* Design tokens inherited from Glimpser (docs/UI.md section 2). Do not invent colors here; change Glimpser first. */
-:root {
-  color-scheme: light dark;
-  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, "Noto Sans SC", sans-serif;
-  --text-xs: 11px;
-  --text-sm: 12px;
-  --text-base: 13px;
-  --text-md: 14px;
-  --text-lg: 16px;
-  --text-xl: 20px;
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 24px;
-  --space-6: 32px;
-  --radius-sm: 6px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 24px;
-  --radius-pill: 999px;
-  --ease: cubic-bezier(0.23, 1, 0.32, 1);
-  --motion-fast: 120ms;
-  --motion-base: 180ms;
-  --motion-slow: 320ms;
-  --group-grey: #9aa0a6;
-  --group-blue: #1a73e8;
-  --group-red: #d93025;
-  --group-yellow: #f9ab00;
-  --group-green: #1e8e3e;
-  --group-pink: #d01884;
-  --group-purple: #9334e6;
-  --group-cyan: #007b83;
-  --group-orange: #fa903e;
+/* foundation.css — Shadow DOM reset + shared design tokens
+   Shared by preview and settings UI.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+/* Token usage guide
+   1. Change theme values in this file first. foundation.css is the source of
+      truth for dark/light visual language.
+   2. Prefer semantic tokens over raw rgb()/gradients in component files.
+      settings.css and preview.css should mostly map or consume tokens.
+   3. Reuse before adding. If a new UI need matches an existing role such as
+      surface, border, foreground, shadow, glow, sheen, or state, extend usage
+      of the current token instead of minting a near-duplicate.
+   4. Add new tokens at the narrowest useful layer:
+      primitive -> theme -> semantic UI -> component alias.
+      Skip component-local aliases unless the styling is truly unique.
+   5. Keep naming role-first and readable. Prefer names like
+      surface / border / foreground / shadow / glow / hover / active over
+      size-only or effect-only labels.
+   6. When introducing a token, place it in the matching section and keep the
+      dark/light blocks structurally aligned so diffs stay easy to review.
+   7. Hardcoded colors are acceptable only for one-off decorative details with
+      no reuse value, no theme significance, and no semantic role. */
+
+/* ── 1. Shadow DOM reset ─────────────────────────────────────────────────── */
+/* Must come first — resets inherited page styles before we define our own.   */
+:host {
+  all: initial;
+  display: contents;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #1a1f1c;
-    --surface: rgb(255 255 255 / 0.03);
-    --surface-card: rgb(36 47 41 / 0.92);
-    --surface-raised: #2c3731;
-    --surface-sunken: #1d2320;
-    --border: rgb(219 239 228 / 0.1);
-    --border-strong: rgb(219 239 228 / 0.18);
-    --text: rgb(233 243 238 / 0.94);
-    --text-dim: rgb(178 196 186 / 0.86);
-    --text-muted: #8ea297;
-    --accent-rgb: 192 217 204;
-    --accent: rgb(var(--accent-rgb));
-    --accent-strong: #eaf6f0;
-    --accent-contrast: rgb(23 33 28);
-    --support: #e3ae51;
-    --support-text: #f1c880;
-    --danger: #f27a7a;
-    --success: #8fcf9b;
-    --ring: rgb(192 217 204 / 0.55);
-    --inset-highlight: rgb(255 255 255 / 0.06);
-    --shadow-card: 0 18px 40px rgb(5 9 7 / 0.34);
-  }
-}
-
-@media (prefers-color-scheme: light) {
-  :root {
-    --bg: #f8f1e4;
-    --surface: rgb(62 52 74 / 0.04);
-    --surface-card: rgb(255 252 246 / 0.92);
-    --surface-raised: #fffdf9;
-    --surface-sunken: #fffdf9;
-    --border: rgb(62 52 74 / 0.12);
-    --border-strong: rgb(62 52 74 / 0.2);
-    --text: rgb(46 39 54 / 0.94);
-    --text-dim: rgb(95 86 104 / 0.88);
-    --text-muted: #756a80;
-    --accent-rgb: 91 81 105;
-    --accent: rgb(var(--accent-rgb));
-    --accent-strong: #3d3649;
-    --accent-contrast: rgb(255 252 246);
-    --support: #d99a4a;
-    --support-text: #9a5612;
-    --danger: #b3403f;
-    --success: #3f7a52;
-    --ring: rgb(91 81 105 / 0.7);
-    --inset-highlight: rgb(255 255 255 / 0.78);
-    --shadow-card: 0 16px 40px rgb(82 61 38 / 0.12);
-  }
-}
-
-:root[data-theme='dark'] {
-  --bg: #1a1f1c;
-  --surface: rgb(255 255 255 / 0.03);
-  --surface-card: rgb(36 47 41 / 0.92);
-  --surface-raised: #2c3731;
-  --surface-sunken: #1d2320;
-  --border: rgb(219 239 228 / 0.1);
-  --border-strong: rgb(219 239 228 / 0.18);
-  --text: rgb(233 243 238 / 0.94);
-  --text-dim: rgb(178 196 186 / 0.86);
-  --text-muted: #8ea297;
-  --accent-rgb: 192 217 204;
-  --accent: rgb(var(--accent-rgb));
-  --accent-strong: #eaf6f0;
-  --accent-contrast: rgb(23 33 28);
-  --support: #e3ae51;
-  --support-text: #f1c880;
-  --danger: #f27a7a;
-  --success: #8fcf9b;
-  --ring: rgb(192 217 204 / 0.55);
-  --inset-highlight: rgb(255 255 255 / 0.06);
-  --shadow-card: 0 18px 40px rgb(5 9 7 / 0.34);
-}
-
-:root[data-theme='light'] {
-  --bg: #f8f1e4;
-  --surface: rgb(62 52 74 / 0.04);
-  --surface-card: rgb(255 252 246 / 0.92);
-  --surface-raised: #fffdf9;
-  --surface-sunken: #fffdf9;
-  --border: rgb(62 52 74 / 0.12);
-  --border-strong: rgb(62 52 74 / 0.2);
-  --text: rgb(46 39 54 / 0.94);
-  --text-dim: rgb(95 86 104 / 0.88);
-  --text-muted: #756a80;
-  --accent-rgb: 91 81 105;
-  --accent: rgb(var(--accent-rgb));
-  --accent-strong: #3d3649;
-  --accent-contrast: rgb(255 252 246);
-  --support: #d99a4a;
-  --support-text: #9a5612;
-  --danger: #b3403f;
-  --success: #3f7a52;
-  --ring: rgb(91 81 105 / 0.7);
-  --inset-highlight: rgb(255 255 255 / 0.78);
-  --shadow-card: 0 16px 40px rgb(82 61 38 / 0.12);
-}
-
-*,
-*::before,
-*::after {
+*, *::before, *::after {
   box-sizing: border-box;
-}
-
-html,
-body {
   margin: 0;
   padding: 0;
 }
 
-body {
-  font-family: var(--font-sans);
-  font-size: var(--text-base);
-  line-height: 1.5;
-  color: var(--text);
-  background: var(--bg);
+* {
   -webkit-font-smoothing: antialiased;
 }
 
-h1,
-h2,
-h3,
-p {
-  margin: 0;
-}
-
-button {
+button,
+input,
+select,
+textarea {
   font: inherit;
   color: inherit;
 }
 
-:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-
+/* Respect the user's reduced-motion preference across settings, popup, and preview. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
+}
+
+/* ── 2. Global tokens ────────────────────────────────────────────────────── */
+/* Primitive values only. Everything else is derived from these.              */
+/* `:root` lets the same tokens reach normal documents such as settings.html. */
+:host,
+:root {
+  /* Color primitives — stored as R G B channels for use with rgb() / rgba()  */
+  --gs-danger-rgb: 239 68 68;
+
+  /* Mask luminance stops — masks read alpha only, so they stay theme-independent. */
+  --gs-mask-opaque: rgb(0 0 0 / 1);
+  --gs-mask-soft: rgb(0 0 0 / 0.45);
+
+  /* Typography */
+  --gs-font-family-sans:    system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Microsoft YaHei", sans-serif;
+  --gs-font-family-mono:    ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, "Microsoft YaHei", monospace;
+  --gs-font-family:         var(--gs-font-family-sans);
+  /* Font weight scale
+     label: field labels and compact structural labels.
+     action: buttons, option buttons, and interactive headings.
+     title: standard UI titles and highlighted short headings.
+     code-strong: stronger monospace/status values such as chips and toasts. */
+  --gs-font-weight-raw-semibold:   600;
+  --gs-font-weight-raw-bold:       700;
+  --gs-font-weight-label:          var(--gs-font-weight-raw-semibold);
+  --gs-font-weight-action:         var(--gs-font-weight-raw-semibold);
+  --gs-font-weight-title:          var(--gs-font-weight-raw-bold);
+  --gs-font-weight-code-strong:    var(--gs-font-weight-raw-bold);
+  /* Font size scale
+     caption: tiny mono/meta text such as tooltips, url text, and toast text.
+     kicker: uppercase micro labels such as pills, chips, and section kickers.
+     body: default UI reading size for controls, cards, and short paragraphs.
+     tab-label: primary navigational labels and prominent short headings. */
+  --gs-font-size-base:             14px;
+  --gs-font-size-caption:          calc(var(--gs-font-size-base) - 3px);   /* 11px */
+  --gs-font-size-kicker:           var(--gs-font-size-caption);
+  --gs-font-size-body:             calc(var(--gs-font-size-base) - 1px);   /* 13px */
+  --gs-font-size-tab-label:        calc(var(--gs-font-size-base) + 2px);   /* 16px */
+  /* Shared page type scale — used by Settings cards and Popup rows.
+     caption 12 · small 13 · control 14 · body 15 · section 16 · hero 19 · page 22 */
+  --fs-caption:                    12px;
+  --fs-small:                      13px;
+  --fs-control:                    14px;
+  --fs-body:                       15px;
+  --fs-section-title:              16px;
+  --fs-hero:                       19px;
+  --fs-page-title:                 22px;
+  /* Line height scale
+     tight: compact single-line UI text, chips, and dense metadata.
+     title: tighter display and heading text.
+     label: short labels, kickers, and compact headings.
+     body: default UI copy and short descriptive text. */
+  --gs-line-height-tight:          1;
+  --gs-line-height-title:          1.2;
+  --gs-line-height-label:          1.35;
+  --gs-line-height-body:           1.45;
+  /* Letter spacing scale
+     body: default interface copy, tab labels, and readable short headings.
+     kicker-wide: extra-spaced micro labels such as metadata chips and dropzone kickers.
+     toast: transient status text that benefits from a touch of extra spacing. */
+  --gs-letter-spacing-body:         0.01em;
+  --gs-letter-spacing-kicker-wide:  0.14em;
+  --gs-letter-spacing-toast:        0.02em;
+  /* Spacing scale
+     Use shared spacing tokens instead of repeating raw gap/padding values.
+     hairline: tiniest alignment nudges and dense inner spacing.
+     micro: compact icon/text gaps.
+     micro-tight: ultra-compact stacked text spacing.
+     tight: dense control groups and chip padding.
+     compact: default small component spacing.
+     divider: compact divider offset and separated control groups.
+     base: standard inline gaps and compact card padding.
+     comfortable: relaxed control spacing and mobile padding.
+     roomy: card/grid spacing and medium insets.
+     section: section-level spacing inside grouped content.
+     group: stronger separation between related groups.
+     card: standard card padding.
+     panel: primary panel padding.
+     page: outer shell spacing and large section insets.
+     hero: largest showcase padding. */
+  --gs-space-hairline:              2px;
+  --gs-space-micro:                 4px;
+  --gs-space-micro-tight:           3px;
+  --gs-space-tight:                 6px;
+  --gs-space-compact:               8px;
+  --gs-space-divider:               9px;
+  --gs-space-base:                  10px;
+  --gs-space-comfortable:           12px;
+  --gs-space-roomy:                 14px;
+  --gs-space-group:                 18px;
+  --gs-space-page:                  28px;
+  --gs-space-hero:                  32px;
+
+  /* Radius scale
+     Keep the size tokens as shape primitives, and prefer semantic aliases in components.
+     control: inputs, buttons, and inline controls.
+     action: compact icon buttons and tiny action surfaces.
+     badge: tooltips, tiny badges, and compact icon chips.
+     icon: compact icon badges and tab icons.
+     icon-large: showcase icon shells and larger hero icon surfaces.
+     surface: large sidebar surfaces and grouped containers.
+     chip: pills, chips, and rounded badges.
+     round: circular swatches, handles, and avatars. */
+  --gs-radius-lg:             16px;
+  --gs-radius-3xl:            28px;
+  --gs-radius-pill:           999px;
+  --gs-radius-action:         6px;
+  --gs-radius-badge:          10px;
+  --gs-radius-control:        var(--gs-radius-lg);
+  --gs-radius-icon:           14px;
+  --gs-radius-icon-large:     18px;
+  --gs-radius-surface:        var(--gs-radius-3xl);
+  --gs-radius-chip:           var(--gs-radius-pill);
+  --gs-radius-round:          50%;
+  --gs-window-radius:         var(--gs-radius-control);
+  /* Shadow scale
+     Use shared neutral shadows for repeated highlights and elevations.
+     inset-highlight-soft/strong: glossy top-edge highlights on surfaces.
+     inset-highlight-contrast: brighter inset highlight for light glossy controls.
+     inset-highlight-bright: bright inset highlight for light surfaces.
+     elevation-float: neutral elevated surface shadow for compact floating panels.
+     filter-float: drop-shadow filter for centered floating indicators. */
+  --gs-shadow-inset-highlight-soft:     inset 0 1px 0 rgb(255 255 255 / 0.08);
+  --gs-shadow-inset-highlight-strong:   inset 0 1px 0 rgb(255 255 255 / 0.18);
+  --gs-shadow-inset-highlight-contrast: inset 0 1px 0 rgb(255 255 255 / 0.22);
+  --gs-shadow-inset-highlight-bright:   inset 0 1px 0 rgb(255 255 255 / 0.78);
+  --gs-shadow-elevation-float:          0 18px 38px rgb(0 0 0 / 0.12);
+  --gs-shadow-filter-float:             drop-shadow(0 8px 24px rgb(0 0 0 / 0.14));
+
+  /* Easing */
+  --gs-ease-standard:  cubic-bezier(0.23, 1, 0.32, 1);
+  --gs-motion-fast:    0.15s ease;
+  --gs-motion-base:    0.2s ease;
+  --gs-motion-slow:    0.45s var(--gs-ease-standard);
+
+  /* z-index */
+  --gs-z-backdrop:     2147483646;
+  --gs-z-preview-base: 2147483000;
+
+  /* Blur */
+  --gs-blur-base:       10px;
+  --gs-blur-dropzone:   calc(var(--gs-blur-base) * 1.2);
+  --gs-blur-panel:      calc(var(--gs-blur-base) * 2);
+  --gs-blur-sm:         var(--gs-blur-base);
+  --gs-blur-md:         calc(var(--gs-blur-base) * 1.6);
+}
+
+/* ── 3. Theme tokens ─────────────────────────────────────────────────────── */
+/* Semantic tokens derived from primitives. Only these change between themes.
+   Naming conventions:
+   surface: filled planes, gradients, and material backgrounds.
+   border: edge colors for surfaces, controls, and dividers.
+   foreground: readable text/icon colors that sit on top of a surface.
+   shadow: box-shadow style depth or inset emphasis.
+   glow: soft luminous emphasis, usually accent-tinted and decorative.
+   sheen: glossy top-light overlays used to suggest glass or polish.
+   highlight: subtle bright accents used for thin inner edges or top-light cues.
+   ring: circular or focus-outline emphasis around interactive or floating elements.
+   active / hover / inactive / pressed: interaction-state variants of the same role. */
+
+:host([data-dp-theme="dark"]),
+[data-dp-theme="dark"] {
+  color-scheme: dark;
+  --gs-accent-rgb:         192 217 204;
+  --gs-accent-strong-rgb:  234 246 240;
+  --gs-support-rgb:        227 174 81;
+  --gs-support-text-rgb:   241 200 128;
+
+  /* Core surfaces */
+  --gs-surface-card:     rgb(36 47 41 / 0.92);
+  --gs-preview-surface:  #1A1F1C;
+
+  /* Core text */
+  --text:        rgb(233 243 238 / 0.94);
+  --text-dim:    rgb(178 196 186 / 0.86);
+  --text-strong: rgb(244 251 247 / 0.98);
+  --text-muted:  #8EA297;
+
+  /* Core accents */
+  --gs-accent: rgb(var(--gs-accent-rgb));
+
+  /* Shared state */
+
+  --gs-danger-rgb: 242 122 122;
+  --gs-danger-bg-strong: rgb(var(--gs-danger-rgb) / 0.16);
+  --gs-danger-border-strong: rgb(var(--gs-danger-rgb) / 0.38);
+  --gs-danger-text: rgb(var(--gs-danger-rgb) / 0.95);
+  --gs-danger-text-soft: rgb(255 170 170 / 0.9);
+  --gs-danger-text-soft-strong: rgb(255 170 170 / 0.92);
+  --gs-warning-bg: rgb(var(--gs-support-rgb) / 0.14);
+  --gs-warning-text: rgb(var(--gs-support-text-rgb) / 0.98);
+  --error-border: var(--gs-danger-border-strong);
+  --error-text: var(--gs-danger-text-soft);
+
+  /* Preview theme
+     Match the settings grouping so preview surfaces, foregrounds, and
+     interaction states can be audited with the same mental model. */
+  /* Preview accents */
+  --gs-preview-accent: var(--gs-accent-rgb);
+  --gs-preview-accent-strong: var(--gs-accent-strong-rgb);
+  --gs-preview-support: var(--gs-support-rgb);
+  --gs-preview-support-text: var(--gs-support-text-rgb);
+  --gs-preview-spinner-foreground: rgb(var(--gs-preview-accent));
+  /* Preview surfaces */
+  /* Preview window chrome */
+  --gs-preview-window-surface-bg: transparent;
+  --gs-preview-window-surface-border: rgb(219 239 228 / 0.12);
+  --gs-preview-window-surface-border-active: rgb(var(--gs-accent-rgb) / 0.34);
+  --gs-preview-window-surface-shadow:
+    0 24px 60px rgb(5 9 7 / 0.52),
+    0 6px 18px rgb(5 9 7 / 0.24);
+  --gs-preview-window-surface-shadow-active:
+    0 34px 92px rgb(5 9 7 / 0.66),
+    0 0 42px rgb(var(--gs-preview-accent) / 0.14),
+    0 0 24px rgb(var(--gs-preview-support) / 0.08);
+  --gs-preview-header-surface: rgb(31 38 34 / 0.72);
+  --gs-preview-header-surface-active: rgb(31 38 34 / 0.72);
+  --gs-preview-header-surface-inactive: rgb(26 31 28 / 0.62);
+  --gs-preview-header-saturate: 1.15;
+  --gs-preview-urlbar-surface: rgb(20 25 22 / 0.30);
+  --gs-preview-urlbar-surface-active: rgb(20 25 22 / 0.30);
+  --gs-preview-urlbar-surface-inactive: rgb(20 25 22 / 0.24);
+  --gs-preview-header-elevation-shadow: 0 10px 24px rgb(5 9 7 / 0.18);
+  /* Preview dropzone surfaces */
+  --gs-preview-drop-icon-surface: linear-gradient(180deg, rgb(var(--gs-preview-accent) / 0.32), rgb(var(--gs-preview-accent) / 0.14));
+  --gs-preview-drop-icon-surface-fallback: rgb(31 38 34 / 0.86);
+  --gs-preview-drop-icon-border: rgb(219 239 228 / 0.28);
+  --gs-preview-drop-slot-pill-bg: rgb(255 255 255 / 0.055);
+  --gs-preview-drop-slot-pill-border: rgb(219 239 228 / 0.08);
+  --gs-preview-drop-slot-pill-hover-bg: rgb(255 255 255 / 0.08);
+  --gs-preview-drop-slot-pill-hover-border: rgb(var(--gs-preview-support) / 0.24);
+  --gs-preview-drop-pill-shadow: var(--gs-shadow-inset-highlight-soft);
+  --gs-preview-drop-pill-shadow-hover:
+    0 18px 34px rgb(5 9 7 / 0.30),
+    0 0 0 1px rgb(var(--gs-preview-support) / 0.10) inset;
+  --gs-preview-drop-kicker: rgb(var(--gs-preview-support-text));
+  --gs-preview-drop-slot-glow:
+    radial-gradient(circle at 50% 50%, rgb(var(--gs-preview-accent) / 0.28), transparent 62%);
+  --gs-preview-drop-slot-sheen:
+    linear-gradient(120deg, transparent 16%, rgb(255 255 255 / 0.16) 50%, transparent 84%);
+  --gs-preview-drop-slot-sheen-blend: screen;
+  --gs-preview-drop-slot-sheen-opacity: 0.72;
+  --gs-preview-drop-title-foreground: rgb(244 251 247 / 0.96);
+  --gs-preview-drop-icon-foreground: rgb(var(--gs-preview-accent-strong));
+  --gs-preview-drop-icon-backdrop: blur(14px) saturate(1.4);
+  --gs-preview-drop-icon-shadow:
+    0 8px 28px rgb(4 7 5 / 0.35),
+    0 0 40px rgb(var(--gs-preview-accent) / 0.22),
+    inset 0 1px 0 rgb(255 255 255 / 0.22);
+  --gs-preview-drop-icon-shadow-hover:
+    0 8px 28px rgb(4 7 5 / 0.38),
+    0 0 56px rgb(var(--gs-preview-support) / 0.30),
+    inset 0 1px 0 rgb(255 255 255 / 0.24);
+  /* Preview drop dock (gatekeeper berth) */
+  --gs-preview-drop-dock-border: rgb(var(--gs-preview-accent) / 0.14);
+  --gs-preview-drop-dock-border-hover: rgb(var(--gs-preview-accent) / 0.55);
+  --gs-preview-drop-dock-border-success: rgb(var(--gs-preview-accent) / 0.8);
+  --gs-preview-drop-dock-ring-success: rgb(var(--gs-preview-accent) / 0.35);
+  --gs-preview-drop-dock-glow-accent: rgb(var(--gs-preview-accent) / 0.10);
+  --gs-preview-drop-dock-glow-support: rgb(var(--gs-preview-support) / 0.09);
+  --gs-preview-drop-dock-dots: rgb(var(--gs-preview-accent) / 0.10);
+  --gs-preview-drop-dock-title-hover: rgb(var(--gs-preview-accent-strong));
+  /* Preview drop overlay surfaces — 「聚光」: transparent clearing center with
+     corner halos painted ABOVE the clearing edge (whose rim alone is 0.90
+     opaque and would otherwise bury them), then the flat dim base */
+  --gs-preview-drop-overlay-bg:
+    radial-gradient(26% 32% at 50% 45%, rgb(var(--gs-preview-accent) / 0.10), rgb(var(--gs-preview-accent) / 0) 72%),
+    radial-gradient(circle at top left, rgb(var(--gs-preview-accent) / 0.14), rgb(var(--gs-preview-accent) / 0) 34%),
+    radial-gradient(circle at bottom right, rgb(var(--gs-preview-support) / 0.12), rgb(var(--gs-preview-support) / 0) 30%),
+    radial-gradient(48% 60% at 50% 45%,
+      rgb(12 15 13 / 0) 0%, rgb(12 15 13 / 0.12) 36%, rgb(12 15 13 / 0.90) 100%),
+    rgb(12 15 13 / 0.55);
+  --gs-preview-drop-overlay-bg-hover:
+    radial-gradient(26% 32% at 50% 45%, rgb(var(--gs-preview-accent) / 0.10), rgb(var(--gs-preview-accent) / 0) 72%),
+    radial-gradient(circle at top left, rgb(var(--gs-preview-accent) / 0.14), rgb(var(--gs-preview-accent) / 0) 34%),
+    radial-gradient(circle at bottom right, rgb(var(--gs-preview-support) / 0.12), rgb(var(--gs-preview-support) / 0) 30%),
+    radial-gradient(58% 72% at 50% 45%,
+      rgb(12 15 13 / 0) 0%, rgb(12 15 13 / 0.10) 42%, rgb(12 15 13 / 0.90) 100%),
+    rgb(12 15 13 / 0.55);
+  /* Halftone dot-grid decoration — one ink tone; the ramp comes from dot size */
+  --gs-preview-drop-dots: rgb(var(--gs-preview-accent) / 0.12);
+  /* Preview floating feedback surfaces */
+  --gs-preview-tooltip-surface-bg: rgb(31 38 34 / 0.96);
+  --gs-preview-tooltip-surface-shadow:
+    0 20px 40px rgb(4 7 5 / 0.42),
+    0 0 20px rgb(var(--gs-preview-accent) / 0.10);
+  --gs-preview-toast-surface-bg: rgb(36 47 41 / 0.97);
+  --gs-preview-toast-surface-shadow:
+    0 18px 38px rgb(4 7 5 / 0.42),
+    0 0 20px rgb(var(--gs-preview-support) / 0.16),
+    0 0 0 1px rgb(255 255 255 / 0.05) inset;
+  /* Preview foregrounds */
+  /* Preview text roles */
+  --gs-preview-text: var(--text);
+  --gs-preview-text-strong: var(--text-strong);
+  --gs-preview-text-dim: var(--text-dim);
+  --gs-preview-group-divider: rgb(219 239 228 / 0.12);
+  /* Native tab group colors (Chrome and Firefox share this palette). */
+  --group-grey: #8b9498;
+  --group-blue: #6f9fd8;
+  --group-red: #d97070;
+  --group-yellow: #d9c05f;
+  --group-green: #82bd90;
+  --group-pink: #d984b8;
+  --group-purple: #9f86d8;
+  --group-cyan: #6fc0c0;
+  --group-orange: #dfa06a;
+  --gs-preview-brand-foreground: rgb(233 243 238 / 0.92);
+  --gs-preview-brand-foreground-active: rgb(var(--gs-preview-accent));
+  --gs-preview-header-border: rgb(219 239 228 / 0.08);
+  --gs-preview-header-border-active: rgb(219 239 228 / 0.12);
+  --gs-preview-header-border-inactive: rgb(219 239 228 / 0.05);
+  --gs-preview-header-highlight: rgb(255 255 255 / 0.03);
+  --gs-preview-urlbar-border: rgb(219 239 228 / 0.08);
+  --gs-preview-urlbar-border-active: rgb(219 239 228 / 0.12);
+  --gs-preview-urlbar-border-inactive: rgb(219 239 228 / 0.05);
+  --gs-preview-urlbar-highlight: rgb(255 255 255 / 0.03);
+  --gs-preview-urlbar-highlight-active: rgb(255 255 255 / 0.04);
+  --gs-preview-url-foreground: var(--gs-preview-text);
+  --gs-preview-url-foreground-active: var(--gs-preview-text-strong);
+  --gs-preview-url-foreground-inactive: var(--gs-preview-text-dim);
+  /* Preview brand and action foregrounds */
+  --gs-preview-brand-glow:
+    drop-shadow(0 0 0.6px rgb(233 243 238 / 0.28))
+    drop-shadow(0 0 2px rgb(var(--gs-preview-accent) / 0.10));
+  --gs-preview-brand-glow-active:
+    drop-shadow(0 0 0.9px rgb(var(--gs-preview-accent) / 0.34))
+    drop-shadow(0 0 10px rgb(var(--gs-preview-accent) / 0.32));
+  --gs-preview-action-foreground: rgb(233 243 238 / 0.78);
+  --gs-preview-action-foreground-inactive: rgb(200 217 208 / 0.40);
+  --gs-preview-action-foreground-hover: rgb(var(--gs-preview-accent-strong) / 0.98);
+  --gs-preview-action-surface-hover: rgb(var(--gs-preview-accent) / 0.16);
+  --gs-preview-action-glow:
+    drop-shadow(0 0 0.55px rgb(233 243 238 / 0.22))
+    drop-shadow(0 0 2px rgb(var(--gs-preview-accent) / 0.08));
+  --gs-preview-action-glow-inactive: drop-shadow(0 0 0.45px rgb(233 243 238 / 0.12));
+  --gs-preview-action-glow-hover:
+    drop-shadow(0 0 0.9px rgb(var(--gs-preview-accent) / 0.28))
+    drop-shadow(0 0 8px rgb(var(--gs-preview-accent) / 0.20));
+  --gs-preview-tooltip-surface-border: rgb(219 239 228 / 0.10);
+  --gs-preview-tooltip-foreground: var(--gs-preview-text-strong);
+  --gs-preview-toast-surface-border: rgb(var(--gs-preview-support) / 0.34);
+  --gs-preview-toast-foreground: rgb(var(--gs-preview-support-text) / 0.98);
+  --gs-preview-resize-handle-foreground: rgb(219 239 228 / 0.34);
+  --gs-preview-resize-handle-foreground-active: rgb(var(--gs-preview-accent) / 0.66);
+  /* Preview interaction state */
+  /* Preview semantic states */
+  --gs-preview-action-ring-hover: 0 0 0 1px rgb(var(--gs-preview-accent) / 0.18) inset;
+  --gs-preview-action-surface-pressed: rgb(255 255 255 / 0.14);
+  --gs-preview-body-overlay: linear-gradient(to bottom, rgb(0 0 0 / 0.02), rgb(0 0 0 / 0.06));
+  --gs-preview-danger-surface: var(--gs-danger-bg-strong);
+  --gs-preview-danger-foreground: var(--gs-danger-text-soft-strong);
+  --gs-preview-warning-surface: var(--gs-warning-bg);
+  --gs-preview-warning-foreground: var(--gs-warning-text);
+
+  /* Settings theme — shared shell atmosphere */
+  /* 光晕：设置页 / popup / 预览遮罩三个表面共用同一几何 ——
+     左上 accent 略小、右下 support 更大，圆心略出画、单段长淡出；
+     强度按「表面 × 主题」解耦，各自独立调参。 */
+  --gs-settings-overlay-fill: rgb(12 15 13 / 0.68);
+  --gs-settings-halo-image:
+    radial-gradient(46% 40% at 7% 5%,
+      rgb(var(--gs-accent-strong-rgb) / 0.06), rgb(var(--gs-accent-strong-rgb) / 0) 76%),
+    radial-gradient(84% 72% at 96% 102%,
+      rgb(var(--gs-support-rgb) / 0.09), rgb(var(--gs-support-rgb) / 0) 82%);
+  --gs-popup-halo-image:
+    radial-gradient(46% 40% at 7% 5%,
+      rgb(var(--gs-accent-strong-rgb) / 0.06), rgb(var(--gs-accent-strong-rgb) / 0) 76%),
+    radial-gradient(84% 72% at 96% 102%,
+      rgb(var(--gs-support-rgb) / 0.09), rgb(var(--gs-support-rgb) / 0) 82%);
+  --gs-preview-backdrop-halo-image:
+    radial-gradient(46% 40% at 7% 5%,
+      rgb(var(--gs-accent-strong-rgb) / 0.10), rgb(var(--gs-accent-strong-rgb) / 0) 76%),
+    radial-gradient(84% 72% at 96% 102%,
+      rgb(var(--gs-support-rgb) / 0.10), rgb(var(--gs-support-rgb) / 0) 82%);
+  --gs-settings-dots: rgb(var(--gs-accent-rgb) / 0.045);
+
+  /* Settings page surfaces */
+  --gs-settings-surface-page: #1A1F1C;
+  --gs-settings-surface-card: rgb(255 255 255 / 0.045);
+  --gs-settings-surface-subtle: rgb(255 255 255 / 0.03);
+  --gs-settings-surface-input: #1D2320;
+  --gs-settings-surface-elevated: #2C3731;
+
+  /* Settings page text */
+  --gs-settings-foreground: rgb(233 243 238 / 0.96);
+  --gs-settings-foreground-dim: rgb(178 196 186 / 0.92);
+  --gs-settings-foreground-muted: rgb(142 162 151);
+
+  /* Settings page lines and depth */
+  --gs-settings-border: rgb(219 239 228 / 0.10);
+  --gs-settings-border-subtle: rgb(219 239 228 / 0.05);
+  --gs-settings-shadow-section: rgb(5 9 7 / 0.30);
+
+  /* Settings page controls */
+  --gs-settings-accent: var(--gs-accent);
+  --gs-settings-accent-hover: rgb(var(--gs-accent-strong-rgb));
+  --gs-settings-accent-contrast: rgb(23 33 28);
+  --gs-settings-danger: rgb(var(--gs-danger-rgb));
+  --gs-settings-danger-contrast: rgb(23 33 28);
+  --gs-settings-ring: rgb(var(--gs-accent-rgb) / 0.55);
+  --gs-settings-rail: rgb(219 239 228 / 0.18);
+  --gs-settings-badge-surface: rgb(255 255 255 / 0.08);
+  --gs-settings-badge-foreground: rgb(233 243 238 / 0.70);
+  --gs-settings-link: rgb(var(--gs-support-text-rgb));
+  --gs-settings-card-glow: 0 0 26px rgb(var(--gs-accent-rgb) / 0.05);
+  --gs-settings-card-glow-hover: 0 0 30px rgb(var(--gs-accent-rgb) / 0.13);
+  --gs-settings-action-bar-surface: rgb(21 26 23 / 0.88);
+  --gs-settings-action-bar-border: rgb(219 239 228 / 0.14);
+  --gs-settings-action-bar-shadow:
+    0 -12px 28px rgb(5 9 7 / 0.36),
+    inset 0 1px 0 rgb(255 255 255 / 0.05);
+  --gs-settings-toggle-knob: rgb(23 33 28);
+  --gs-settings-checkmark: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%2317211c' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e");
+  --gs-settings-select-arrow: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3e%3cpath fill='none' stroke='%23e9f3ee' stroke-opacity='0.4' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m6 9 6 6 6-6'/%3e%3c/svg%3e");
+}
+
+:host([data-dp-theme="light"]),
+[data-dp-theme="light"] {
+  color-scheme: light;
+  --gs-accent-rgb:         91 81 105;
+  --gs-accent-strong-rgb:  61 54 73;
+  --gs-support-rgb:        217 154 74;
+  --gs-support-text-rgb:   154 86 18;
+
+  /* Core surfaces */
+  --gs-surface-card:     rgb(255 252 246 / 0.92);
+  --gs-preview-surface:  #f8f1e4;
+
+  /* Core text */
+  --text:        rgb(46 39 54 / 0.94);
+  --text-dim:    rgb(95 86 104 / 0.88);
+  --text-strong: rgb(36 30 44 / 0.98);
+  --text-muted:  #756a80;
+
+  /* Core accents */
+  --gs-accent: rgb(var(--gs-accent-rgb));
+
+  /* Shared state */
+
+  --gs-danger-rgb: 179 64 63;
+  --gs-danger-bg-strong: rgb(var(--gs-danger-rgb) / 0.10);
+  --gs-danger-border-strong: rgb(var(--gs-danger-rgb) / 0.30);
+  --gs-danger-text: rgb(var(--gs-danger-rgb) / 0.95);
+  --gs-danger-text-soft: rgb(var(--gs-danger-rgb) / 0.85);
+  --gs-danger-text-soft-strong: rgb(var(--gs-danger-rgb) / 0.92);
+  --gs-warning-bg: rgb(var(--gs-support-rgb) / 0.16);
+  --gs-warning-text: rgb(126 68 11 / 0.96);
+  --error-border: var(--gs-danger-border-strong);
+  --error-text: var(--gs-danger-text);
+
+  /* Preview theme
+     Keep the same role grouping as dark mode so preview diffs stay easy to review. */
+  /* Preview accents */
+  --gs-preview-accent: var(--gs-accent-rgb);
+  --gs-preview-accent-strong: var(--gs-accent-strong-rgb);
+  --gs-preview-support: var(--gs-support-rgb);
+  --gs-preview-support-text: var(--gs-support-text-rgb);
+  --gs-preview-spinner-foreground: rgb(var(--gs-preview-support));
+  /* Preview surfaces */
+  /* Preview window chrome */
+  --gs-preview-window-surface-bg: transparent;
+  --gs-preview-window-surface-border: rgb(62 52 74 / 0.14);
+  --gs-preview-window-surface-border-active: rgb(var(--gs-accent-rgb) / 0.30);
+  --gs-preview-window-surface-shadow:
+    0 20px 44px rgb(82 61 38 / 0.14),
+    0 3px 10px rgb(82 61 38 / 0.06);
+  --gs-preview-window-surface-shadow-active:
+    0 28px 64px rgb(82 61 38 / 0.20),
+    0 0 30px rgb(var(--gs-preview-support) / 0.10);
+  --gs-preview-header-surface: rgb(255 252 246 / 0.82);
+  --gs-preview-header-surface-active: rgb(255 252 246 / 0.82);
+  --gs-preview-header-surface-inactive: rgb(248 241 228 / 0.68);
+  --gs-preview-header-saturate: 1.1;
+  --gs-preview-urlbar-surface: rgb(231 220 202 / 0.34);
+  --gs-preview-urlbar-surface-active: rgb(231 220 202 / 0.34);
+  --gs-preview-urlbar-surface-inactive: rgb(231 220 202 / 0.28);
+  --gs-preview-header-elevation-shadow: 0 10px 24px rgb(82 61 38 / 0.08);
+  /* Preview dropzone surfaces */
+  --gs-preview-drop-icon-surface: linear-gradient(180deg, rgb(var(--gs-preview-support) / 0.42), rgb(var(--gs-preview-support) / 0.22));
+  --gs-preview-drop-icon-surface-fallback: rgb(255 251 244 / 0.92);
+  --gs-preview-drop-icon-border: rgb(var(--gs-preview-support) / 0.45);
+  --gs-preview-drop-slot-pill-bg: rgb(255 255 255 / 0.62);
+  --gs-preview-drop-slot-pill-border: rgb(62 52 74 / 0.06);
+  --gs-preview-drop-slot-pill-hover-bg: rgb(255 255 255 / 0.72);
+  --gs-preview-drop-slot-pill-hover-border: rgb(var(--gs-preview-support) / 0.14);
+  --gs-preview-drop-pill-shadow: var(--gs-shadow-inset-highlight-strong);
+  --gs-preview-drop-pill-shadow-hover:
+    0 12px 24px rgb(82 61 38 / 0.12),
+    0 0 0 1px rgb(255 255 255 / 0.35) inset;
+  --gs-preview-drop-kicker: rgb(var(--gs-preview-support-text));
+  --gs-preview-drop-slot-glow:
+    radial-gradient(circle at 24% 30%, rgb(var(--gs-preview-accent) / 0.14), transparent 48%),
+    radial-gradient(circle at 78% 76%, rgb(var(--gs-preview-support) / 0.18), transparent 54%);
+  --gs-preview-drop-slot-sheen:
+    linear-gradient(118deg, transparent 14%, rgb(255 255 255 / 0.6) 42%, rgb(255 245 232 / 0.42) 54%, transparent 78%);
+  --gs-preview-drop-slot-sheen-blend: soft-light;
+  --gs-preview-drop-slot-sheen-opacity: 0.92;
+  --gs-preview-drop-title-foreground: rgb(46 39 54 / 0.94);
+  --gs-preview-drop-icon-foreground: rgb(var(--gs-preview-accent-strong));
+  --gs-preview-drop-icon-backdrop: blur(14px) saturate(1.3);
+  --gs-preview-drop-icon-shadow:
+    0 8px 24px rgb(82 61 38 / 0.18),
+    0 0 20px rgb(var(--gs-preview-support) / 0.16),
+    inset 0 1px 0 rgb(255 255 255 / 0.30);
+  --gs-preview-drop-icon-shadow-hover:
+    0 8px 24px rgb(82 61 38 / 0.20),
+    0 0 30px rgb(var(--gs-preview-support) / 0.24),
+    inset 0 1px 0 rgb(255 255 255 / 0.32);
+  /* Preview drop dock (gatekeeper berth) */
+  --gs-preview-drop-dock-border: rgb(var(--gs-preview-support) / 0.35);
+  --gs-preview-drop-dock-border-hover: rgb(var(--gs-preview-support) / 0.6);
+  --gs-preview-drop-dock-border-success: rgb(var(--gs-preview-support) / 0.8);
+  --gs-preview-drop-dock-ring-success: rgb(var(--gs-preview-support) / 0.3);
+  --gs-preview-drop-dock-glow-accent: rgb(var(--gs-preview-accent) / 0.14);
+  --gs-preview-drop-dock-glow-support: rgb(var(--gs-preview-support) / 0.10);
+  --gs-preview-drop-dock-dots: rgb(var(--gs-preview-support) / 0.14);
+  --gs-preview-drop-dock-title-hover: rgb(var(--gs-preview-accent-strong));
+  /* Preview drop overlay surfaces — same structure as dark: transparent
+     clearing center; contrast comes from the amber glass badge, corner halos
+     painted above the clearing edge, then the flat dim base */
+  --gs-preview-drop-overlay-bg:
+    radial-gradient(26% 32% at 50% 45%, rgb(var(--gs-preview-support) / 0.08), rgb(var(--gs-preview-support) / 0) 72%),
+    radial-gradient(circle at top left, rgb(var(--gs-preview-accent) / 0.10), rgb(var(--gs-preview-accent) / 0) 34%),
+    radial-gradient(circle at bottom right, rgb(var(--gs-preview-support) / 0.10), rgb(var(--gs-preview-support) / 0) 30%),
+    radial-gradient(48% 60% at 50% 45%,
+      rgb(243 234 219 / 0) 0%, rgb(243 234 219 / 0.12) 36%, rgb(243 234 219 / 0.90) 100%),
+    rgb(243 234 219 / 0.55);
+  --gs-preview-drop-overlay-bg-hover:
+    radial-gradient(26% 32% at 50% 45%, rgb(var(--gs-preview-support) / 0.08), rgb(var(--gs-preview-support) / 0) 72%),
+    radial-gradient(circle at top left, rgb(var(--gs-preview-accent) / 0.10), rgb(var(--gs-preview-accent) / 0) 34%),
+    radial-gradient(circle at bottom right, rgb(var(--gs-preview-support) / 0.10), rgb(var(--gs-preview-support) / 0) 30%),
+    radial-gradient(58% 72% at 50% 45%,
+      rgb(243 234 219 / 0) 0%, rgb(243 234 219 / 0.10) 42%, rgb(243 234 219 / 0.90) 100%),
+    rgb(243 234 219 / 0.55);
+  /* Halftone dot-grid decoration — one ink tone; the ramp comes from dot size */
+  --gs-preview-drop-dots: rgb(var(--gs-preview-accent) / 0.14);
+  /* Preview floating feedback surfaces */
+  --gs-preview-tooltip-surface-bg: rgb(255 252 246 / 0.97);
+  --gs-preview-tooltip-surface-shadow:
+    0 14px 28px rgb(82 61 38 / 0.14),
+    0 2px 8px rgb(82 61 38 / 0.06);
+  --gs-preview-toast-surface-bg: rgb(255 252 246 / 0.97);
+  --gs-preview-toast-surface-shadow:
+    0 12px 26px rgb(82 61 38 / 0.12),
+    0 0 0 1px rgb(255 255 255 / 0.40) inset;
+  /* Preview foregrounds */
+  /* Preview text roles */
+  --gs-preview-text: var(--text);
+  --gs-preview-text-strong: var(--text-strong);
+  --gs-preview-text-dim: var(--text-dim);
+  --gs-preview-group-divider: rgb(62 52 74 / 0.10);
+  --group-grey: #767b7e;
+  --group-blue: #3f74b0;
+  --group-red: #b4473f;
+  --group-yellow: #9a7c1f;
+  --group-green: #3f7a52;
+  --group-pink: #a84f86;
+  --group-purple: #6b53a8;
+  --group-cyan: #357f7f;
+  --group-orange: #a9632a;
+  --gs-preview-brand-foreground: rgb(62 52 74 / 0.92);
+  --gs-preview-brand-foreground-active: var(--gs-accent);
+  --gs-preview-header-border: rgb(62 52 74 / 0.08);
+  --gs-preview-header-border-active: rgb(62 52 74 / 0.12);
+  --gs-preview-header-border-inactive: rgb(62 52 74 / 0.06);
+  --gs-preview-header-highlight: rgb(255 255 255 / 0.50);
+  --gs-preview-urlbar-border: rgb(62 52 74 / 0.08);
+  --gs-preview-urlbar-border-active: rgb(62 52 74 / 0.10);
+  --gs-preview-urlbar-border-inactive: rgb(62 52 74 / 0.05);
+  --gs-preview-urlbar-highlight: rgb(255 255 255 / 0.44);
+  --gs-preview-urlbar-highlight-active: rgb(255 255 255 / 0.58);
+  --gs-preview-url-foreground: var(--gs-preview-text);
+  --gs-preview-url-foreground-active: var(--gs-preview-text-strong);
+  --gs-preview-url-foreground-inactive: var(--gs-preview-text-dim);
+  /* Preview brand and action foregrounds */
+  --gs-preview-brand-glow: drop-shadow(0 0 0.6px rgb(62 52 74 / 0.16));
+  --gs-preview-brand-glow-active: drop-shadow(0 0 0.8px rgb(var(--gs-preview-accent) / 0.18));
+  --gs-preview-action-foreground: rgb(62 52 74 / 0.70);
+  --gs-preview-action-foreground-inactive: rgb(78 72 89 / 0.38);
+  --gs-preview-action-foreground-hover: rgb(var(--gs-preview-accent-strong) / 0.90);
+  --gs-preview-action-surface-hover: rgb(var(--gs-preview-accent) / 0.08);
+  --gs-preview-action-glow: drop-shadow(0 0 0.45px rgb(62 52 74 / 0.12));
+  --gs-preview-action-glow-inactive: drop-shadow(0 0 0.4px rgb(62 52 74 / 0.08));
+  --gs-preview-action-glow-hover: drop-shadow(0 0 0.6px rgb(var(--gs-preview-accent) / 0.10));
+  --gs-preview-tooltip-surface-border: rgb(62 52 74 / 0.10);
+  --gs-preview-tooltip-foreground: var(--gs-preview-text-strong);
+  --gs-preview-toast-surface-border: rgb(var(--gs-preview-support-text) / 0.30);
+  --gs-preview-toast-foreground: rgb(var(--gs-preview-support-text) / 0.95);
+  --gs-preview-resize-handle-foreground: rgb(62 52 74 / 0.20);
+  --gs-preview-resize-handle-foreground-active: rgb(62 52 74 / 0.32);
+  /* Preview interaction state */
+  /* Preview semantic states */
+  --gs-preview-action-ring-hover: 0 0 0 1px rgb(var(--gs-preview-accent) / 0.10) inset;
+  --gs-preview-action-surface-pressed: rgb(var(--gs-preview-accent) / 0.12);
+  --gs-preview-body-overlay: linear-gradient(to bottom, rgb(0 0 0 / 0.02), rgb(0 0 0 / 0.06));
+  --gs-preview-danger-surface: var(--gs-danger-bg-strong);
+  --gs-preview-danger-foreground: var(--gs-danger-text);
+  --gs-preview-warning-surface: var(--gs-warning-bg);
+  --gs-preview-warning-foreground: var(--gs-warning-text);
+
+  /* Settings theme — shared shell atmosphere */
+  --gs-settings-overlay-fill: rgb(243 234 219 / 0.55);
+  --gs-settings-halo-image:
+    radial-gradient(46% 40% at 7% 5%,
+      rgb(var(--gs-accent-rgb) / 0.20), rgb(var(--gs-accent-rgb) / 0) 76%),
+    radial-gradient(84% 72% at 96% 102%,
+      rgb(var(--gs-support-rgb) / 0.20), rgb(var(--gs-support-rgb) / 0) 82%);
+  --gs-popup-halo-image:
+    radial-gradient(46% 40% at 7% 5%,
+      rgb(var(--gs-accent-rgb) / 0.10), rgb(var(--gs-accent-rgb) / 0) 76%),
+    radial-gradient(84% 72% at 96% 102%,
+      rgb(var(--gs-support-rgb) / 0.10), rgb(var(--gs-support-rgb) / 0) 82%);
+  --gs-preview-backdrop-halo-image:
+    radial-gradient(46% 40% at 7% 5%,
+      rgb(var(--gs-accent-rgb) / 0.20), rgb(var(--gs-accent-rgb) / 0) 76%),
+    radial-gradient(84% 72% at 96% 102%,
+      rgb(var(--gs-support-rgb) / 0.20), rgb(var(--gs-support-rgb) / 0) 82%);
+  --gs-settings-dots: rgb(var(--gs-accent-rgb) / 0.045);
+
+  /* Settings page surfaces */
+  --gs-settings-surface-page: #f8f1e4;
+  --gs-settings-surface-card: rgb(255 252 246 / 1);
+  --gs-settings-surface-subtle: rgb(62 52 74 / 0.04);
+  --gs-settings-surface-input: #fffdf9;
+  --gs-settings-surface-elevated: #fffdf9;
+
+  /* Settings page text */
+  --gs-settings-foreground: rgb(46 39 54 / 0.96);
+  --gs-settings-foreground-dim: rgb(95 86 104 / 0.92);
+  --gs-settings-foreground-muted: rgb(117 106 128);
+
+  /* Settings page lines and depth */
+  --gs-settings-border: rgb(62 52 74 / 0.12);
+  --gs-settings-border-subtle: rgb(62 52 74 / 0.06);
+  --gs-settings-shadow-section: rgb(82 61 38 / 0.10);
+
+  /* Settings page controls */
+  --gs-settings-accent: var(--gs-accent);
+  --gs-settings-accent-hover: rgb(var(--gs-accent-strong-rgb));
+  --gs-settings-accent-contrast: rgb(255 252 246);
+  --gs-settings-danger: rgb(var(--gs-danger-rgb));
+  --gs-settings-danger-contrast: rgb(255 252 246);
+  --gs-settings-ring: rgb(var(--gs-accent-rgb) / 0.70);
+  --gs-settings-rail: rgb(62 52 74 / 0.18);
+  --gs-settings-badge-surface: rgb(62 52 74 / 0.08);
+  --gs-settings-badge-foreground: rgb(46 39 54 / 0.70);
+  --gs-settings-link: rgb(var(--gs-support-text-rgb));
+  --gs-settings-card-glow: 0 0 24px rgb(var(--gs-accent-rgb) / 0.04);
+  --gs-settings-card-glow-hover: 0 0 30px rgb(var(--gs-accent-rgb) / 0.10);
+  --gs-settings-action-bar-surface: rgb(241 231 214 / 0.90);
+  --gs-settings-action-bar-border: rgb(62 52 74 / 0.14);
+  --gs-settings-action-bar-shadow:
+    0 -12px 28px rgb(82 61 38 / 0.12),
+    inset 0 1px 0 rgb(255 255 255 / 0.72);
+  --gs-settings-toggle-knob: rgb(255 252 246);
+  --gs-settings-checkmark: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23fffcf6' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e");
+  --gs-settings-select-arrow: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3e%3cpath fill='none' stroke='%232e2736' stroke-opacity='0.4' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m6 9 6 6 6-6'/%3e%3c/svg%3e");
 }

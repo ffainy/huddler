@@ -69,7 +69,8 @@ src/
   core/                       # 纯逻辑：planner / applier / settings / capability
   strategies/                 # 可插拔分组策略（domain / rules / 相似度）
   util/                       # 域名归一化、颜色、debounce、API facade
-  ui/                         # popup、设置页、i18n、图标、样式
+  ui/                         # popup、设置页、i18n、图标、主题读写
+  css/                        # Glimpser token/组件 + 页面样式
   _locales/{en,zh_CN}/
   icons/
 scripts/                      # build / icons / changelog / crx 签名
