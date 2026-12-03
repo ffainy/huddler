@@ -192,6 +192,16 @@ function buildGeneral() {
         { value: 3, label: '3' },
         { value: 4, label: '4' },
       ], draft.general.minGroupSize, (value) => { draft.general.minGroupSize = Number(value); }, 'settings.minGroupSize'), 'has-segmented'),
+    (() => {
+      const control = makeToggle(draft.general.dissolveSingletons, (value) => {
+        draft.general.dissolveSingletons = value;
+      }, 'settings.dissolveSingletons');
+      const canUngroup = detectCapabilities(api).ungroup;
+      const disabled = !auto || !canUngroup;
+      if (disabled) control.querySelector('input').disabled = true;
+      return settingRow('settings.dissolveSingletons', 'settings.dissolveSingletonsHint', control, disabled ? 'is-disabled' : '');
+    })(),
+    sectionNote('settings.zenNote'),
   ];
   return rows;
 }

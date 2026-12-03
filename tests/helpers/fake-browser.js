@@ -28,6 +28,7 @@ export function createFakeBrowser(initial = {}) {
     attached: createEvent(),
     detached: createEvent(),
     activated: createEvent(),
+    removed: createEvent(),
     windowRemoved: createEvent(),
     storageChanged: createEvent(),
     message: createEvent(),
@@ -125,6 +126,7 @@ export function createFakeBrowser(initial = {}) {
   api.tabs.onAttached = events.attached;
   api.tabs.onDetached = events.detached;
   api.tabs.onActivated = events.activated;
+  api.tabs.onRemoved = events.removed;
 
   return { api, tabs, groups, calls, store, events, emit };
 }

@@ -165,7 +165,16 @@
     "message": "Minimum group size"
   },
   "settings.minGroupSizeHint": {
-    "message": "A new group needs at least this many tabs. Existing same-site groups can still take a single new tab."
+    "message": "How many same-site tabs a new group needs. 2 means a pair forms a group; an existing same-site group can still accept one new tab."
+  },
+  "settings.dissolveSingletons": {
+    "message": "Dissolve single-tab groups"
+  },
+  "settings.dissolveSingletonsHint": {
+    "message": "After auto-grouping, ungroup any group left with a single tab, including groups you arranged yourself. Needs auto-grouping on and browser support for ungrouping."
+  },
+  "settings.zenNote": {
+    "message": "Zen note: Spaces have no standard API boundary, so auto-grouping may see tabs from other Spaces. Essentials are pinned and skipped by default."
   },
   "settings.normalization": {
     "message": "Group by"

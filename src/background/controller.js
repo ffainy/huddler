@@ -1,6 +1,7 @@
 import { normalizeSettings } from '../core/settings.js';
 import { detectCapabilities, unsupportedReason } from '../core/capability.js';
 import { reconcile } from '../core/reconcile.js';
+import { dissolveSingletonGroups } from '../core/cleanup.js';
 import { plan, summarize } from '../core/planner.js';
 import { log, warn } from '../util/log.js';
 
@@ -60,6 +61,16 @@ export function createController(api) {
       } else {
         lastSignature.set(windowId, result.planSet.signature);
       }
+      if (mode === 'auto' && settings.general.dissolveSingletons) {
+        try {
+          const cleanup = await dissolveSingletonGroups({ windowId, api });
+          if (cleanup.errors.length) warn('dissolve errors', cleanup.errors);
+          if (cleanup.ungrouped.length) lastSignature.delete(windowId);
+          result.cleanup = cleanup;
+        } catch (error) {
+          warn('dissolve failed', error);
+        }
+      }
       return result;
     } catch (error) {
       warn('reconcile failed', error);
@@ -104,6 +115,11 @@ export function createController(api) {
       if (!shouldAutoRun()) return;
       schedule(info && info.oldWindowId, 'auto');
     });
+    api.tabs.onRemoved.addListener((tabId, info) => {
+      if (!shouldAutoRun() || !settings.general.dissolveSingletons) return;
+      if (info && info.isWindowClosing) return;
+      schedule(info && info.windowId, 'auto');
+    });
     api.windows.onRemoved.addListener((windowId) => {
       lastSignature.delete(windowId);
       const timer = timers.get(windowId);
@@ -113,10 +129,12 @@ export function createController(api) {
     api.storage.onChanged.addListener((changes, area) => {
       if (area !== 'local' || !changes || !changes[SETTINGS_KEY]) return;
       const wasAuto = settings.general.autoGroup;
+      const wasDissolve = settings.general.dissolveSingletons;
       settings = normalizeSettings(changes[SETTINGS_KEY].newValue);
       lastSignature.clear();
       log('settings updated');
-      if (!wasAuto && settings.general.autoGroup) {
+      const becameDissolve = !wasDissolve && settings.general.dissolveSingletons && settings.general.autoGroup;
+      if ((!wasAuto && settings.general.autoGroup) || becameDissolve) {
         currentWindowId().then((windowId) => {
           if (typeof windowId === 'number') schedule(windowId, 'auto', 300);
         });
@@ -172,9 +190,11 @@ export function createController(api) {
 
     if (type === 'save-settings') {
       const wasAuto = settings.general.autoGroup;
+      const wasDissolve = settings.general.dissolveSingletons;
       settings = normalizeSettings(message.settings);
       await api.storage.local.set({ [SETTINGS_KEY]: settings });
-      if (!wasAuto && settings.general.autoGroup) {
+      const becameDissolve = !wasDissolve && settings.general.dissolveSingletons && settings.general.autoGroup;
+      if ((!wasAuto && settings.general.autoGroup) || becameDissolve) {
         const windowId = await currentWindowId(message.windowId);
         if (typeof windowId === 'number') schedule(windowId, 'auto', 300);
       }

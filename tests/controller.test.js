@@ -106,4 +106,79 @@ describe('controller auto-grouping', () => {
     await tick(350);
     expect(fake.calls.filter((call) => call.fn === 'group')).toHaveLength(1);
   });
+
+  function removeTab(fake, id) {
+    const index = fake.tabs.findIndex((entry) => entry.id === id);
+    const removed = fake.tabs.splice(index, 1)[0];
+    fake.emit('removed', id, { windowId: removed.windowId, isWindowClosing: false });
+  }
+
+  it('dissolves a group left with one tab when the option is on', async () => {
+    const { fake } = await boot({
+      settings: { general: { autoGroup: true, dissolveSingletons: true, debounceMs: 200 } },
+      tabs: [
+        tab(1, 'https://github.com/a', { groupId: 7 }),
+        tab(2, 'https://github.com/b', { groupId: 7 }),
+      ],
+      groups: [{ id: 7, windowId: 1, title: 'github.com', color: 'blue' }],
+    });
+    removeTab(fake, 2);
+    await tick(250);
+    expect(fake.calls.filter((call) => call.fn === 'ungroup')).toHaveLength(1);
+    expect(fake.calls.find((call) => call.fn === 'ungroup').tabIds).toEqual([1]);
+    expect(fake.groups).toHaveLength(0);
+  });
+
+  it('keeps a singleton group when the option is off', async () => {
+    const { fake } = await boot({
+      settings: { general: { autoGroup: true, debounceMs: 200 } },
+      tabs: [
+        tab(1, 'https://github.com/a', { groupId: 7 }),
+        tab(2, 'https://github.com/b', { groupId: 7 }),
+      ],
+      groups: [{ id: 7, windowId: 1, title: 'github.com', color: 'blue' }],
+    });
+    removeTab(fake, 2);
+    await tick(250);
+    expect(fake.calls.filter((call) => call.fn === 'ungroup')).toHaveLength(0);
+  });
+
+  it('does not dissolve a group that still has two tabs', async () => {
+    const { fake } = await boot({
+      settings: { general: { autoGroup: true, dissolveSingletons: true, debounceMs: 200 } },
+      tabs: [
+        tab(1, 'https://github.com/a', { groupId: 7 }),
+        tab(2, 'https://github.com/b', { groupId: 7 }),
+        tab(3, 'https://github.com/c', { groupId: 7 }),
+      ],
+      groups: [{ id: 7, windowId: 1, title: 'github.com', color: 'blue' }],
+    });
+    removeTab(fake, 3);
+    await tick(250);
+    expect(fake.calls.filter((call) => call.fn === 'ungroup')).toHaveLength(0);
+  });
+
+  it('does not dissolve singleton groups during a manual huddle', async () => {
+    const { fake, controller } = await boot({
+      settings: { general: { autoGroup: true, dissolveSingletons: true, debounceMs: 200 } },
+      tabs: [tab(1, 'https://github.com/a', { groupId: 7 })],
+      groups: [{ id: 7, windowId: 1, title: 'github.com', color: 'blue' }],
+    });
+    await controller.run(1, 'manual');
+    expect(fake.calls.filter((call) => call.fn === 'ungroup')).toHaveLength(0);
+  });
+
+  it('dissolves existing singleton groups when the option is switched on', async () => {
+    const { fake, controller } = await boot({
+      tabs: [tab(1, 'https://github.com/a', { groupId: 7 })],
+      groups: [{ id: 7, windowId: 1, title: 'github.com', color: 'blue' }],
+    });
+    await controller.handleMessage({
+      type: 'save-settings',
+      settings: normalizeSettings({ general: { autoGroup: true, dissolveSingletons: true, debounceMs: 200 } }),
+    });
+    await tick(350);
+    expect(fake.calls.filter((call) => call.fn === 'ungroup')).toHaveLength(1);
+    expect(fake.groups).toHaveLength(0);
+  });
 });

@@ -165,7 +165,16 @@
     "message": "成组门槛"
   },
   "settings.minGroupSizeHint": {
-    "message": "新建组至少要这么多标签页；已有同站点组仍可接收单个新标签。"
+    "message": "新建组至少需要几个同站点标签页。2 表示两个就能成组；已有同站点组仍可接收单个新标签。"
+  },
+  "settings.dissolveSingletons": {
+    "message": "单例自动解散"
+  },
+  "settings.dissolveSingletonsHint": {
+    "message": "自动整理后，把只剩一个标签页的组解散，手动创建的组也适用。需要开启自动分组，且浏览器支持解散标签页。"
+  },
+  "settings.zenNote": {
+    "message": "Zen 注意：Space 之间没有标准 API 边界，自动分组可能看到其它 Space 的标签页；Essentials 是固定标签页，默认会被跳过。"
   },
   "settings.normalization": {
     "message": "分组依据"

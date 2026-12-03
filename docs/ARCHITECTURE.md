@@ -29,6 +29,7 @@
     │        ├── settings.js   (load / save / migrate / watch)  │
     │        ├── planner.js    (纯: 快照 + 设置 → PlanSet)       │
     │        │       └── strategies/registry.js → domain.js ...  │
+    │        ├── cleanup.js    (可选：单 tab 组 → ungroup)       │
     │        └── applier.js    (执行 PlanSet → ApplyReport)      │
     │                    │                                       │
     │             util/browser.js  (跨浏览器 facade + 能力探测)   │
@@ -47,6 +48,7 @@
         → 若 satisfied → 结束（零写调用）
         → applier（tabs.group / tabGroups.update）
         → ApplyReport（created / joined / skipped / errors）
+        → [auto + dissolveSingletons] cleanup（tabs.ungroup 单成员组）
 
 ## 3. 分层与模块
 
@@ -60,6 +62,7 @@
 | 纯逻辑 | `src/core/capability.js` | 能力探测（分组/更新/解散/折叠/颜色集） | ✅（注入 fake） |
 | 策略 | `src/strategies/*.js` | 注册表 + 各策略 `buildBuckets(tabs, settings)` | ✅ |
 | 执行 | `src/core/applier.js` | PlanSet → API 调用序列；不决定"该做什么" | ✅（fake api） |
+| 清理 | `src/core/cleanup.js` | 自动模式可选：成员数为 1 的组 → ungroup；不参与 planner | ✅（fake api） |
 | 适配 | `src/util/browser.js` | browser/chrome 统一、Promise 化、API 子集 | 集成测 |
 | 工具 | `src/util/{domain,color,debounce,log}.js` | 归一化 / 哈希配色 / 防抖 / 日志 | ✅ |
 | UI | `src/ui/*` | popup、设置页、i18n、图标；只读写设置与发消息 | 部分 |
@@ -112,6 +115,7 @@
         "scope": "window",              // "window" | "all"
         "includePinned": false,
         "minGroupSize": 2,
+        "dissolveSingletons": false,     // 可选：只剩 1 个成员的组自动解散
         "debounceMs": 400,
         "triggers": { "created": true, "updated": true, "moved": true, "activated": false }
       },
@@ -247,6 +251,14 @@ applier 不再查询浏览器：成员归属来自 planner 的同一份快照，
 包含 targetGroupId 以区分"新建"与"加入既有组"；不含标题/颜色（它们不改变搬动行为）。
 成功 apply 后候选通常全部消失，下一次计划为空；失败时刻意不缓存，见 5.4。
 
+### 5.6 单例清理（可选）
+
+设置 `general.dissolveSingletons`（默认 false）开启且处于自动模式时，controller 在 reconcile 之后查询窗口快照，把成员数恰为 1 的组逐个 `tabs.ungroup([tabId])`。它不经过 planner，也不进入签名；`tabs.onRemoved` 仅在该选项开启时订阅。
+
+- 只改变组成员关系，不移动、不关闭标签页；组没有成员后由浏览器删除。
+- 手动 Huddle 不执行清理；自动分组关闭时该选项灰显且不生效。
+- 手动创建的组同样适用（选项文案已说明）；失败逐组记录，不阻止其他组，下一次事件重试。
+
 ## 6. 关键算法
 
 ### 6.1 域名归一化（`src/util/domain.js`）
@@ -305,7 +317,7 @@ applier 不再查询浏览器：成员归属来自 planner 的同一份快照，
 - `applying` 标志全局唯一：apply 期间来的请求不丢弃，而是 250ms 后再排一次。
 - 同一时刻最多一个 reconcile；`lastSignature` 按窗口记录。
 - 监听器只注册一次、常驻；triggers 在回调里判断，不做动态 add/remove。
-- 设置变化：重读设置、清空所有签名；若自动分组刚被打开，对当前窗口立即整理一次。
+- 设置变化：重读设置、清空所有签名；若自动分组刚被打开，或单例自动解散刚开启，对当前窗口立即整理一次。
 
 ## 7. 事件与生命周期
 
@@ -318,7 +330,7 @@ applier 不再查询浏览器：成员归属来自 planner 的同一份快照，
 | `tabs.onMoved` | ✅ | 用户拖拽顺序；自身 apply 也会触发，由签名快路径吸收 |
 | `tabs.onAttached` / `onDetached` | ✅ | 跨窗口移动；两个窗口各排一次 |
 | `tabs.onActivated` | ❌ | 默认关；开启后切换标签页也会整理 |
-| `tabs.onRemoved` | — | 不订阅：关 tab 时突然搬动其他 tab 很吓人 |
+| `tabs.onRemoved` | 仅当单例解散开启 | 关闭 tab 后触发 reconcile；只解散单成员组，不移动其他 tab |
 | `windows.onRemoved` | 仅清理 | 清理该窗口的 timer 与签名 |
 | `storage.onChanged` | ✅ | 设置热更新；清空签名；自动刚开启时整理当前窗口 |
 | `tabGroups.onUpdated` | — | 不订阅；用户改名/改色不需要回写（I2） |

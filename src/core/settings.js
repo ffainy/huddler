@@ -10,6 +10,7 @@ export const DEFAULT_SETTINGS = {
     scope: 'window',
     includePinned: false,
     minGroupSize: 2,
+    dissolveSingletons: false,
     debounceMs: 400,
     triggers: { created: true, updated: true, moved: true, activated: false },
   },
@@ -67,6 +68,7 @@ export function normalizeSettings(stored) {
       scope: merged.general.scope === 'all' ? 'all' : 'window',
       includePinned: Boolean(merged.general.includePinned),
       minGroupSize: clamp(merged.general.minGroupSize, 2, 5, 2),
+      dissolveSingletons: Boolean(merged.general.dissolveSingletons),
       debounceMs: clamp(merged.general.debounceMs, 200, 1500, 400),
       triggers: {
         created: Boolean(merged.general.triggers.created),

@@ -5,6 +5,7 @@ describe('normalizeSettings', () => {
   it('returns defaults for empty input', () => {
     const settings = normalizeSettings(undefined);
     expect(settings.general.minGroupSize).toBe(DEFAULT_SETTINGS.general.minGroupSize);
+    expect(settings.general.dissolveSingletons).toBe(false);
     expect(settings.grouping.strategyId).toBe('domain');
     expect(settings.rules.excludedDomains).toEqual([]);
   });
@@ -30,7 +31,8 @@ describe('normalizeSettings', () => {
   });
 
   it('restores booleans from truthy junk', () => {
-    const settings = normalizeSettings({ general: { includePinned: 'yes' } });
+    const settings = normalizeSettings({ general: { includePinned: 'yes', dissolveSingletons: 'yes' } });
     expect(settings.general.includePinned).toBe(true);
+    expect(settings.general.dissolveSingletons).toBe(true);
   });
 });

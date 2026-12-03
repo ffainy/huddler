@@ -9,7 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - core: auto-group new tabs into same-site groups
+- settings: optional auto-dissolve of single-tab groups (off by default)
 - ui: align popup and settings with Glimpser
+
+### Changed
+- core: skip hidden and split-view tabs
+- core: only join existing groups whose members all belong to the same site; mixed/manual groups are never pulled into
+- settings: clearer option hints, General/Grouping notes, and a pinned/Zen Essentials warning
 
 ## [0.1.0] - 2026-12-03
 

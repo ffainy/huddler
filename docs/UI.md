@@ -147,13 +147,14 @@
     │  │  General                                         │  │
     │  │  Group automatically                    [  ○ ]   │  │
     │  │  Settle delay                   ────●────   400 ms │  │  自动关闭时灰显
-    │  │  Which tab changes wake Huddler up.              │  │  说明行
+    │  │  Only tabs not yet in a group are moved.        │  │  section-note
     │  │  Opening a tab                          [  ○ ]   │  │
     │  │  Navigating a tab                       [  ○ ]   │  │
     │  │  Moving a tab                           [  ○ ]   │  │
     │  │  Switching tabs                         [  ○ ]   │  │
     │  │  Include pinned tabs                    [  ○ ]   │  │
-    │  │  Smallest group              [ 2 | 3 | 4 ]       │  │
+    │  │  Minimum group size          [ 2 | 3 | 4 ]       │  │
+    │  │  Dissolve single-tab groups             [  ○ ]   │  │  自动关闭时灰显
     │  └──────────────────────────────────────────────────┘  │
     ├────────────────────────────────────────────────────────┤
     │  Huddler        GitHub                                 │  footer-top
@@ -164,9 +165,9 @@
 
 五个 tab 的实际内容：
 
-1. **General** — Auto-group（开关）；Settle delay（200–1500ms 滑杆，显示 "400 ms"，自动关闭时灰显）；说明行 + 四个 trigger 开关（Opening / Navigating / Moving / Switching tabs，自动关闭时灰显并禁用）；Include pinned tabs；Smallest group（2/3/4 分段）。打开 Auto-group 后立即重渲染，让延迟与 trigger 解禁；保存后后台会立即整理一次当前窗口。
-2. **Grouping** — Normalization（hostname / registrableDomain）、Strip www、Color mode（deterministic / fixed）；fixed 时出现 9 色 swatch 行，点击改 `draft.grouping.fixedColor`。
-3. **Rules** — 排除主机名 chips（尾部 × 删除）+ 输入框 + Add；主机名正则校验，非法显示 `settings.invalidHost`；底部说明"一行一个 host，支持 *.example.com"；域名合组提示 v0.3。
+1. **General** — 顶部 section-note 说明“只搬未分组 tab”；Auto-group（开关）；Settle delay（200–1500ms 滑杆，显示 "400 ms"，自动关闭时灰显）；说明行 + 四个 trigger 开关（Opening / Navigating / Moving / Switching tabs，自动关闭时灰显并禁用）；Include pinned tabs；Minimum group size（2/3/4 分段）；Dissolve single-tab groups（默认关，自动关闭或浏览器不支持 `tabs.ungroup` 时灰显；开启后自动整理后解散只剩一个标签页的组，手动组也适用）；打开 Include pinned 后立即重渲染，并显示 warning 块（固定标签页 / Zen Essentials 可能被拉进分组）。打开 Auto-group 后立即重渲染，让延迟、trigger 和单例解散解禁；保存后后台会立即整理一次当前窗口。
+2. **Grouping** — 顶部 section-note 说明“只影响新建组，已有组外观不变”；Normalization（hostname / registrableDomain）、Strip www、Color mode（deterministic / fixed）；fixed 时出现 9 色 swatch 行（带 colorHint），点击改 `draft.grouping.fixedColor`。
+3. **Rules** — 排除主机名 chips（尾部 × 删除）+ 输入框 + Add；主机名正则校验，非法显示 `settings.invalidHost`；底部说明"输入 host 后点 Add，支持 *.example.com"；域名合组提示 v0.3。
 4. **Appearance** — Theme（System / Dark / Light，切换即 applyTheme 预览）、Language（Auto / English / 中文，切换即时重渲染）。
 5. **About** — brandMark 54 + 简介；Version、Create groups / Ungroup tabs / Read groups / Update group appearance（能力探测 Yes/No）、Privacy、Source and issues（pill 链接到 github.com/ffainy/huddler）。
 
@@ -181,7 +182,7 @@
 
 ## 8. 文案与 i18n
 
-- messages 在 `src/_locales/{en,zh_CN}/messages.json`，约 100 键；`ui/i18n.js` 运行时 `fetch` 后扁平化，支持 `{name}` 替换；语言偏好 `auto | en | zh_CN`。
+- messages 在 `src/_locales/{en,zh_CN}/messages.json`，约 110 键；`ui/i18n.js` 运行时 `fetch` 后扁平化，支持 `{name}` 替换；语言偏好 `auto | en | zh_CN`。
 - key 用表面/分区/条目三段式：`popup.readyTitle`、`popup.countsOne`、`settings.capGroup`、`settings.colorGrey`。
 - 两语言键集合必须一致（`i18n.test.js`）；Huddler 自己替换占位符，不走 `chrome.i18n`，因此 messages 无需 placeholders 映射。
 
