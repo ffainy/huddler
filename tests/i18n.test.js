@@ -13,6 +13,13 @@ describe('locales', () => {
     expect(Object.keys(zh).sort()).toEqual(Object.keys(en).sort());
   });
 
+  it('use Chrome-valid message names', () => {
+    // Chrome rejects any message key outside [A-Za-z0-9_] at load time.
+    for (const [lang, messages] of [['en', en], ['zh_CN', zh]]) {
+      for (const key of Object.keys(messages)) expect(key, lang).toMatch(/^[A-Za-z0-9_]+$/);
+    }
+  });
+
   it('use the same placeholders per key', () => {
     const placeholders = (entry) => Array.from(String(entry.message).matchAll(/\{([a-z0-9]+)\}/g), (m) => m[1]).sort();
     for (const key of Object.keys(en)) {

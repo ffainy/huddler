@@ -8,514 +8,514 @@
   "actionTitle": {
     "message": "Huddler — 原生标签组整理"
   },
-  "popup.huddle": {
+  "popup_huddle": {
     "message": "抱团整理"
   },
-  "popup.huddling": {
+  "popup_huddling": {
     "message": "正在抱团…"
   },
-  "popup.readyTitle": {
+  "popup_readyTitle": {
     "message": "{count} 组可以抱团"
   },
-  "popup.readyHint": {
+  "popup_readyHint": {
     "message": "只整理已经打开的标签页，不关标签，也不动你已有的分组。"
   },
-  "popup.doneTitle": {
+  "popup_doneTitle": {
     "message": "都抱好了"
   },
-  "popup.doneHint": {
+  "popup_doneHint": {
     "message": "当前打开的标签页已经在合适的分组里。"
   },
-  "popup.few": {
+  "popup_few": {
     "message": "再多开几个标签页吧"
   },
-  "popup.fewHint": {
+  "popup_fewHint": {
     "message": "至少需要同一个站点的两个标签页才能抱团。"
   },
-  "popup.unsupported": {
+  "popup_unsupported": {
     "message": "这个浏览器不支持原生标签组"
   },
-  "popup.unsupportedHint": {
+  "popup_unsupportedHint": {
     "message": "Huddler 需要 tabGroups API（Firefox 142+ 或 Chrome 116+）。"
   },
-  "popup.sectionStatus": {
+  "popup_sectionStatus": {
     "message": "抱团"
   },
-  "popup.sectionPreview": {
+  "popup_sectionPreview": {
     "message": "预览"
   },
-  "popup.sectionThisSite": {
+  "popup_sectionThisSite": {
     "message": "这个站点"
   },
-  "popup.previewNote": {
+  "popup_previewNote": {
     "message": "这只是预览，点抱团之前什么都不会动。"
   },
-  "popup.previewEmpty": {
+  "popup_previewEmpty": {
     "message": "暂时没有可预览的内容。"
   },
-  "popup.noWork": {
+  "popup_noWork": {
     "message": "暂时没有可整理的标签页。"
   },
-  "popup.create": {
+  "popup_create": {
     "message": "新建 · {count}"
   },
-  "popup.join": {
+  "popup_join": {
     "message": "加入 · {count}"
   },
-  "popup.error": {
+  "popup_error": {
     "message": "中途停了一下，标签页没有任何损失。"
   },
-  "popup.counts": {
+  "popup_counts": {
     "message": "{tabs} 个标签页 · {groups} 个分组"
   },
-  "popup.blockSite": {
+  "popup_blockSite": {
     "message": "不要整理这个站点"
   },
-  "popup.unblockSite": {
+  "popup_unblockSite": {
     "message": "重新整理这个站点"
   },
-  "popup.blockSiteHint": {
+  "popup_blockSiteHint": {
     "message": "在撤销之前，每次抱团都会跳过它。"
   },
-  "popup.siteExcluded": {
+  "popup_siteExcluded": {
     "message": "这个站点已跳过。"
   },
-  "popup.settings": {
+  "popup_settings": {
     "message": "设置"
   },
-  "popup.theme": {
+  "popup_theme": {
     "message": "主题"
   },
-  "settings.title": {
+  "settings_title": {
     "message": "Huddler 设置"
   },
-  "settings.titleSuffix": {
+  "settings_titleSuffix": {
     "message": "设置"
   },
-  "settings.general": {
+  "settings_general": {
     "message": "通用"
   },
-  "settings.grouping": {
+  "settings_grouping": {
     "message": "分组"
   },
-  "settings.groupingNote": {
+  "settings_groupingNote": {
     "message": "这些选项只决定新分组长什么样；已经存在的分组不会被改名、改色或折叠。"
   },
-  "settings.rules": {
+  "settings_rules": {
     "message": "规则"
   },
-  "settings.appearance": {
+  "settings_appearance": {
     "message": "外观"
   },
-  "settings.about": {
+  "settings_about": {
     "message": "关于"
   },
-  "settings.save": {
+  "settings_save": {
     "message": "保存"
   },
-  "settings.reset": {
+  "settings_reset": {
     "message": "重置"
   },
-  "settings.saved": {
+  "settings_saved": {
     "message": "已保存"
   },
-  "settings.unsaved": {
+  "settings_unsaved": {
     "message": "有未保存的改动"
   },
-  "settings.autoGroup": {
+  "settings_autoGroup": {
     "message": "自动分组"
   },
-  "settings.autoGroupHint": {
+  "settings_autoGroupHint": {
     "message": "开启后，你停手一小会儿，Huddler 就会自动把同一网站的标签页收进分组。随时可以关掉；已有的分组保持原样。"
   },
-  "settings.scope": {
+  "settings_scope": {
     "message": "整理范围"
   },
-  "settings.scopeHint": {
+  "settings_scopeHint": {
     "message": "当前窗口：只整理你正在使用的窗口，其它窗口等你切过去再整理。所有窗口：每个窗口各自整理。不同窗口的标签页永远不会并进同一个分组。"
   },
-  "settings.scopeWindow": {
+  "settings_scopeWindow": {
     "message": "当前窗口"
   },
-  "settings.scopeAll": {
+  "settings_scopeAll": {
     "message": "所有窗口"
   },
-  "settings.generalNote": {
+  "settings_generalNote": {
     "message": "自动整理只会移动还没进组的标签页；你手动放进分组的标签页不会被搬走，固定标签页默认也留在原地。"
   },
-  "settings.debounce": {
+  "settings_debounce": {
     "message": "等待多久再整理"
   },
-  "settings.debounceHint": {
+  "settings_debounceHint": {
     "message": "你操作停顿后，等多久才开始整理。时间短反应快，但可能在你还没拖完时就动手；时间长更稳，整理会稍慢一点。"
   },
-  "settings.triggersHint": {
+  "settings_triggersHint": {
     "message": "选择哪些操作会触发自动整理。只有开启“自动分组”后这些开关才生效；四个都关掉，Huddler 就不会自动整理。"
   },
-  "settings.triggerCreated": {
+  "settings_triggerCreated": {
     "message": "新开标签页"
   },
-  "settings.triggerCreatedHint": {
+  "settings_triggerCreatedHint": {
     "message": "打开新标签页时整理。比如按 Ctrl+T 新建，或从别的程序点开一个链接。"
   },
-  "settings.triggerUpdated": {
+  "settings_triggerUpdated": {
     "message": "标签页跳转"
   },
-  "settings.triggerUpdatedHint": {
+  "settings_triggerUpdatedHint": {
     "message": "标签页换到新网址时整理。比如在一个标签页里点进另一个页面，地址变了。"
   },
-  "settings.triggerMoved": {
+  "settings_triggerMoved": {
     "message": "拖动标签页"
   },
-  "settings.triggerMovedHint": {
+  "settings_triggerMovedHint": {
     "message": "拖动标签页改变位置时整理。松手、位置稳定后才开始。"
   },
-  "settings.triggerActivated": {
+  "settings_triggerActivated": {
     "message": "切换标签页"
   },
-  "settings.triggerActivatedHint": {
+  "settings_triggerActivatedHint": {
     "message": "切换到另一个标签页时整理。想一切换过去就顺手整理可以打开；觉得打扰就关掉。"
   },
-  "settings.includePinned": {
+  "settings_includePinned": {
     "message": "包含固定标签页"
   },
-  "settings.includePinnedHint": {
+  "settings_includePinnedHint": {
     "message": "固定标签页（标签栏最左边、带图钉的那些）默认不参与整理。开启后它们也可能被收进分组；Zen 的 Essentials 也算固定标签页。"
   },
-  "settings.includePinnedWarning": {
+  "settings_includePinnedWarning": {
     "message": "已开启：固定标签页和 Zen Essentials 可能被移进同站点分组。不确定的话，建议先关掉。"
   },
-  "settings.minGroupSize": {
+  "settings_minGroupSize": {
     "message": "至少几个才成组"
   },
-  "settings.minGroupSizeHint": {
+  "settings_minGroupSizeHint": {
     "message": "同一个网站至少有几个标签页，才会为它们新建分组。选 2 就是两个就能成组；自动模式下，如果已经有这个网站的分组，后来新开的单个标签页也能直接并进去。"
   },
-  "settings.dissolveSingletons": {
+  "settings_dissolveSingletons": {
     "message": "只剩一个标签页时自动解散"
   },
-  "settings.dissolveSingletonsHint": {
+  "settings_dissolveSingletonsHint": {
     "message": "自动整理后，如果某个分组只剩一个标签页，就把它解散，标签页本身保留。你自己建的分组也会被解散。需要开启自动分组，且浏览器支持解散分组。"
   },
-  "settings.zenNote": {
+  "settings_zenNote": {
     "message": "关于 Zen：Zen 是 Firefox 的二次开发版本，它的 Space 之间没有统一的标准接口，所以 Huddler 可能看到其它 Space 的标签页；Essentials 属于固定标签页，默认会跳过。建议先在 Zen 里小范围试一下。官网："
   },
-  "settings.normalization": {
+  "settings_normalization": {
     "message": "按什么分到一起"
   },
-  "settings.normalizationHint": {
+  "settings_normalizationHint": {
     "message": "同一个网站的不同子域名怎么算。选“站点”时，docs.example.com 和 example.com 会进同一组；选“主机名”时，它们各自成组。"
   },
-  "settings.normalizationHostname": {
+  "settings_normalizationHostname": {
     "message": "主机名"
   },
-  "settings.normalizationRegistrable": {
+  "settings_normalizationRegistrable": {
     "message": "站点"
   },
-  "settings.stripWww": {
+  "settings_stripWww": {
     "message": "忽略 www. 前缀"
   },
-  "settings.stripWwwHint": {
+  "settings_stripWwwHint": {
     "message": "开启后，www.example.com 和 example.com 会被当成同一个网站。"
   },
-  "settings.colorMode": {
+  "settings_colorMode": {
     "message": "新分组的颜色"
   },
-  "settings.colorModeHint": {
+  "settings_colorModeHint": {
     "message": "按网站：同一个网站每次都用同一种颜色，方便一眼认出来。固定颜色：所有新分组都用你选的同一种颜色。"
   },
-  "settings.colorHint": {
+  "settings_colorHint": {
     "message": "只影响之后新建的分组；已有分组保留原来的颜色。"
   },
-  "settings.deterministic": {
+  "settings_deterministic": {
     "message": "按站点"
   },
-  "settings.fixed": {
+  "settings_fixed": {
     "message": "固定颜色"
   },
-  "settings.color": {
+  "settings_color": {
     "message": "颜色"
   },
-  "settings.colorGrey": {
+  "settings_colorGrey": {
     "message": "灰"
   },
-  "settings.colorBlue": {
+  "settings_colorBlue": {
     "message": "蓝"
   },
-  "settings.colorRed": {
+  "settings_colorRed": {
     "message": "红"
   },
-  "settings.colorYellow": {
+  "settings_colorYellow": {
     "message": "黄"
   },
-  "settings.colorGreen": {
+  "settings_colorGreen": {
     "message": "绿"
   },
-  "settings.colorPink": {
+  "settings_colorPink": {
     "message": "粉"
   },
-  "settings.colorPurple": {
+  "settings_colorPurple": {
     "message": "紫"
   },
-  "settings.colorCyan": {
+  "settings_colorCyan": {
     "message": "青"
   },
-  "settings.colorOrange": {
+  "settings_colorOrange": {
     "message": "橙"
   },
-  "settings.theme": {
+  "settings_theme": {
     "message": "主题"
   },
-  "settings.themeHint": {
+  "settings_themeHint": {
     "message": "跟随系统：电脑切换深色/浅色模式时，Huddler 自动跟着变。也可以固定成深色或浅色。"
   },
-  "settings.language": {
+  "settings_language": {
     "message": "界面语言"
   },
-  "settings.languageHint": {
+  "settings_languageHint": {
     "message": "选择 Huddler 设置页和弹窗使用的语言。“自动”会跟随浏览器。"
   },
-  "settings.system": {
+  "settings_system": {
     "message": "跟随系统"
   },
-  "settings.dark": {
+  "settings_dark": {
     "message": "深色"
   },
-  "settings.light": {
+  "settings_light": {
     "message": "浅色"
   },
-  "settings.auto": {
+  "settings_auto": {
     "message": "自动"
   },
-  "settings.excluded": {
+  "settings_excluded": {
     "message": "不参与分组的网站"
   },
-  "settings.excludedHint": {
+  "settings_excludedHint": {
     "message": "在这里添加网站后，Huddler 不会把它们收进分组。输入域名再点“添加”，例如 mail.google.com；*.example.com 可以匹配它的所有子域名。已经建好的分组不会因此被拆开。"
   },
-  "settings.addDomain": {
+  "settings_addDomain": {
     "message": "输入域名，例如 mail.google.com"
   },
-  "settings.add": {
+  "settings_add": {
     "message": "添加"
   },
-  "settings.remove": {
+  "settings_remove": {
     "message": "移除"
   },
-  "settings.none": {
+  "settings_none": {
     "message": "还没有添加任何网站。"
   },
-  "settings.invalidHost": {
+  "settings_invalidHost": {
     "message": "这看起来不像一个域名，请检查一下。"
   },
-  "settings.domainGroups": {
+  "settings_domainGroups": {
     "message": "域名合组"
   },
-  "settings.domainGroupsHint": {
+  "settings_domainGroupsHint": {
     "message": "把不同的网站放进同一个命名分组，例如 github.com 和 *.gitlab.com 都叫「Work」。支持完整域名和 *. 子域名通配。只对新建分组生效；已经分好的标签页不会被搬动。"
   },
-  "settings.addDomainGroup": {
+  "settings_addDomainGroup": {
     "message": "新建分组"
   },
-  "settings.editDomainGroup": {
+  "settings_editDomainGroup": {
     "message": "编辑分组"
   },
-  "settings.groupName": {
+  "settings_groupName": {
     "message": "分组名称"
   },
-  "settings.groupNamePlaceholder": {
+  "settings_groupNamePlaceholder": {
     "message": "例如 Work"
   },
-  "settings.groupDomains": {
+  "settings_groupDomains": {
     "message": "包含哪些网站"
   },
-  "settings.groupDomainsPlaceholder": {
+  "settings_groupDomainsPlaceholder": {
     "message": "github.com, *.gitlab.com"
   },
-  "settings.groupColor": {
+  "settings_groupColor": {
     "message": "分组颜色"
   },
-  "settings.groupColorAuto": {
+  "settings_groupColorAuto": {
     "message": "自动配色"
   },
-  "settings.addGroup": {
+  "settings_addGroup": {
     "message": "添加分组"
   },
-  "settings.saveGroup": {
+  "settings_saveGroup": {
     "message": "保存分组"
   },
-  "settings.cancel": {
+  "settings_cancel": {
     "message": "取消"
   },
-  "settings.edit": {
+  "settings_edit": {
     "message": "编辑"
   },
-  "settings.groupEmpty": {
+  "settings_groupEmpty": {
     "message": "还没有域名分组。想让不同网站共用一个分组时，在这里新建一个。"
   },
-  "settings.invalidGroupName": {
+  "settings_invalidGroupName": {
     "message": "先给这个分组起个名字。"
   },
-  "settings.invalidGroupDomains": {
+  "settings_invalidGroupDomains": {
     "message": "至少写一个有效域名，例如 github.com 或 *.gitlab.com。"
   },
-  "settings.duplicateGroupName": {
+  "settings_duplicateGroupName": {
     "message": "已经有同名分组了，换一个名字吧。"
   },
-  "settings.duplicateDomainWarning": {
+  "settings_duplicateDomainWarning": {
     "message": "这个域名也出现在「{name}」里。两个分组都启用时，按列表顺序先到先得。"
   },
-  "settings.groupEnabled": {
+  "settings_groupEnabled": {
     "message": "启用这个分组"
   },
-  "settings.moveUp": {
+  "settings_moveUp": {
     "message": "上移"
   },
-  "settings.moveDown": {
+  "settings_moveDown": {
     "message": "下移"
   },
-  "settings.version": {
+  "settings_version": {
     "message": "版本"
   },
-  "settings.capabilities": {
+  "settings_capabilities": {
     "message": "当前浏览器支持的功能"
   },
-  "settings.capGroup": {
+  "settings_capGroup": {
     "message": "创建分组"
   },
-  "settings.capUngroup": {
+  "settings_capUngroup": {
     "message": "解散分组"
   },
-  "settings.capQuery": {
+  "settings_capQuery": {
     "message": "读取分组"
   },
-  "settings.capUpdate": {
+  "settings_capUpdate": {
     "message": "修改分组外观"
   },
-  "settings.capYes": {
+  "settings_capYes": {
     "message": "支持"
   },
-  "settings.capNo": {
+  "settings_capNo": {
     "message": "不支持"
   },
-  "settings.privacy": {
+  "settings_privacy": {
     "message": "隐私"
   },
-  "settings.privacyHint": {
+  "settings_privacyHint": {
     "message": "不发网络请求、不做统计，也不需要读取网页内容的权限。标签页信息只留在这台电脑上。"
   },
-  "settings.aboutBody": {
+  "settings_aboutBody": {
     "message": "Huddler 把同一网站的标签页收进浏览器自带的分组，让标签栏保持整齐。点一下就能整理，没有侧边栏，也不会关掉任何标签页。"
   },
-  "settings.project": {
+  "settings_project": {
     "message": "源码与问题反馈"
   },
-  "settings.footerGithub": {
+  "settings_footerGithub": {
     "message": "GitHub"
   },
-  "settings.footerPrivacy": {
+  "settings_footerPrivacy": {
     "message": "不收集任何数据"
   },
-  "settings.footerAuthor": {
+  "settings_footerAuthor": {
     "message": "由 farfaraway 制作"
   },
-  "settings.footer": {
+  "settings_footer": {
     "message": "GPL-3.0-only · 给标签页永远开太多的人"
   },
-  "popup.preview": {
+  "popup_preview": {
     "message": "预览"
   },
-  "popup.hidePreview": {
+  "popup_hidePreview": {
     "message": "收起预览"
   },
-  "popup.countsOne": {
+  "popup_countsOne": {
     "message": "{tabs} 个标签页 · {groups} 个分组"
   },
-  "settings.builtinRules": {
+  "settings_builtinRules": {
     "message": "内置规则"
   },
-  "settings.builtinRulesHint": {
+  "settings_builtinRulesHint": {
     "message": "Huddler 自带一条规则：把浏览器的设置、扩展、下载等内部页面收进同一个组。它默认开启，可以关掉，但不能删除或修改。"
   },
-  "settings.builtinBadge": {
+  "settings_builtinBadge": {
     "message": "内置"
   },
-  "settings.browserPages": {
+  "settings_browserPages": {
     "message": "浏览器页面"
   },
-  "settings.browserPagesExamples": {
+  "settings_browserPagesExamples": {
     "message": "about:addons · about:preferences · chrome://settings · chrome://extensions"
   },
-  "settings.browserPagesExcluded": {
+  "settings_browserPagesExcluded": {
     "message": "空白页、新标签页、欢迎页、打印预览和错误页不会收进来。关闭后不再收新页面，已经建好的组保留。"
   },
-  "settings.browserPagesToggle": {
+  "settings_browserPagesToggle": {
     "message": "启用浏览器页面分组"
   },
-  "settings.customRules": {
+  "settings_customRules": {
     "message": "自定义规则"
   },
-  "settings.customRulesHint": {
+  "settings_customRulesHint": {
     "message": "按站点、网址片段或标题关键词匹配标签页，把它们收进同一个组。填写的每一栏都必须匹配。自定义规则先于域名合组生效。"
   },
-  "settings.ruleEmpty": {
+  "settings_ruleEmpty": {
     "message": "还没有自定义规则。如果某个站点或某类标题总该进同一个组，就加一条。"
   },
-  "settings.rulePriority": {
+  "settings_rulePriority": {
     "message": "优先级"
   },
-  "settings.rulePriorityHint": {
+  "settings_rulePriorityHint": {
     "message": "多条规则同时匹配时，数字大的优先。不在意就填 0。"
   },
-  "settings.ruleHosts": {
+  "settings_ruleHosts": {
     "message": "站点"
   },
-  "settings.ruleUrls": {
+  "settings_ruleUrls": {
     "message": "网址包含"
   },
-  "settings.ruleUrlsPlaceholder": {
+  "settings_ruleUrlsPlaceholder": {
     "message": "/pull/, /issues/"
   },
-  "settings.ruleTitles": {
+  "settings_ruleTitles": {
     "message": "标题包含"
   },
-  "settings.ruleTitlesPlaceholder": {
+  "settings_ruleTitlesPlaceholder": {
     "message": "评审, pull request"
   },
-  "settings.ruleMatchHint": {
+  "settings_ruleMatchHint": {
     "message": "只有填写的每一栏都匹配，规则才生效；留空的栏不参与匹配。"
   },
-  "settings.addRule": {
+  "settings_addRule": {
     "message": "添加规则"
   },
-  "settings.editRule": {
+  "settings_editRule": {
     "message": "编辑规则"
   },
-  "settings.saveRule": {
+  "settings_saveRule": {
     "message": "保存规则"
   },
-  "settings.ruleEmptyName": {
+  "settings_ruleEmptyName": {
     "message": "给这条规则起个名字。"
   },
-  "settings.ruleEmptyMatch": {
+  "settings_ruleEmptyMatch": {
     "message": "站点、网址包含、标题包含至少要填一项。"
   },
-  "settings.duplicateRuleName": {
+  "settings_duplicateRuleName": {
     "message": "已经有同名规则了，换一个名字。"
   },
-  "settings.ruleEnabled": {
+  "settings_ruleEnabled": {
     "message": "启用此规则"
   },
-  "settings.importRules": {
+  "settings_importRules": {
     "message": "导入"
   },
-  "settings.exportRules": {
+  "settings_exportRules": {
     "message": "导出"
   },
-  "settings.rulesImported": {
+  "settings_rulesImported": {
     "message": "规则已导入。"
   },
-  "settings.rulesImportError": {
+  "settings_rulesImportError": {
     "message": "这个文件不是有效的规则 JSON。"
   }
 }

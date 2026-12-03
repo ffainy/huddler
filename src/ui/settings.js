@@ -6,11 +6,11 @@ import { detectCapabilities } from '../core/capability.js';
 import { normalizeCustomRules } from '../core/settings.js';
 
 const TAB_META = [
-  { id: 'general', key: 'settings.general', icon: 'sliders' },
-  { id: 'grouping', key: 'settings.grouping', icon: 'layers' },
-  { id: 'rules', key: 'settings.rules', icon: 'tag' },
-  { id: 'appearance', key: 'settings.appearance', icon: 'palette' },
-  { id: 'about', key: 'settings.about', icon: 'info' },
+  { id: 'general', key: 'settings_general', icon: 'sliders' },
+  { id: 'grouping', key: 'settings_grouping', icon: 'layers' },
+  { id: 'rules', key: 'settings_rules', icon: 'tag' },
+  { id: 'appearance', key: 'settings_appearance', icon: 'palette' },
+  { id: 'about', key: 'settings_about', icon: 'info' },
 ];
 
 const COLORS = ['grey', 'blue', 'red', 'yellow', 'green', 'pink', 'purple', 'cyan', 'orange'];
@@ -157,7 +157,7 @@ function sectionNote(key, tone) {
 }
 
 function zenNote() {
-  const note = sectionNote('settings.zenNote');
+  const note = sectionNote('settings_zenNote');
   const link = h('a', 'text-link', 'zen-browser.app');
   link.href = 'https://zen-browser.app/';
   link.target = '_blank';
@@ -231,13 +231,13 @@ function makeSliderRow(labelKey, hintKey, options) {
 function makeColorRow() {
   const row = h('div', 'setting-row has-segmented');
   const label = h('span', 'setting-label');
-  label.append(h('span', 'label-main', t('settings.color')), h('span', 'label-hint', t('settings.colorHint')));
+  label.append(h('span', 'label-main', t('settings_color')), h('span', 'label-hint', t('settings_colorHint')));
   const cell = h('span', 'setting-control');
   const swatches = h('span', 'swatches');
   for (const color of COLORS) {
     const button = h('button', 'swatch color-' + color);
     button.type = 'button';
-    button.title = t('settings.color' + color.charAt(0).toUpperCase() + color.slice(1));
+    button.title = t('settings_color' + color.charAt(0).toUpperCase() + color.slice(1));
     button.setAttribute('aria-label', button.title);
     button.setAttribute('aria-pressed', String(draft.grouping.fixedColor === color));
     button.addEventListener('click', () => {
@@ -262,36 +262,36 @@ function buildGeneral() {
   const auto = draft.general.autoGroup;
   const trigger = draft.general.triggers;
   const triggerRow = (key, name) => {
-    const control = makeToggle(trigger[key], (value) => { trigger[key] = value; }, 'settings.trigger' + name);
+    const control = makeToggle(trigger[key], (value) => { trigger[key] = value; }, 'settings_trigger' + name);
     if (!auto) control.querySelector('input').disabled = true;
     return settingRow(
-      'settings.trigger' + name,
-      'settings.trigger' + name + 'Hint',
+      'settings_trigger' + name,
+      'settings_trigger' + name + 'Hint',
       control,
       auto ? '' : 'is-disabled',
     );
   };
   const rows = [
-    sectionNote('settings.generalNote'),
-    settingRow('settings.autoGroup', 'settings.autoGroupHint',
+    sectionNote('settings_generalNote'),
+    settingRow('settings_autoGroup', 'settings_autoGroupHint',
       makeToggle(auto, (value) => {
         draft.general.autoGroup = value;
         renderContent();
-      }, 'settings.autoGroup')),
+      }, 'settings_autoGroup')),
     (() => {
       const scopeControl = makeSegmented([
-        { value: 'window', labelKey: 'settings.scopeWindow' },
-        { value: 'all', labelKey: 'settings.scopeAll' },
-      ], draft.general.scope, (value) => { draft.general.scope = value; }, 'settings.scope');
+        { value: 'window', labelKey: 'settings_scopeWindow' },
+        { value: 'all', labelKey: 'settings_scopeAll' },
+      ], draft.general.scope, (value) => { draft.general.scope = value; }, 'settings_scope');
       if (!auto) scopeControl.querySelectorAll('input').forEach((input) => { input.disabled = true; });
       return settingRow(
-        'settings.scope',
-        'settings.scopeHint',
+        'settings_scope',
+        'settings_scopeHint',
         scopeControl,
         'has-segmented' + (auto ? '' : ' is-disabled'),
       );
     })(),
-    makeSliderRow('settings.debounce', 'settings.debounceHint', {
+    makeSliderRow('settings_debounce', 'settings_debounceHint', {
       min: 200,
       max: 1500,
       step: 100,
@@ -300,31 +300,31 @@ function buildGeneral() {
       disabled: !auto,
       onChange: (value) => { draft.general.debounceMs = value; },
     }),
-    h('p', 'rule-note', t('settings.triggersHint')),
+    h('p', 'rule-note', t('settings_triggersHint')),
     triggerRow('created', 'Created'),
     triggerRow('updated', 'Updated'),
     triggerRow('moved', 'Moved'),
     triggerRow('activated', 'Activated'),
-    settingRow('settings.includePinned', 'settings.includePinnedHint',
+    settingRow('settings_includePinned', 'settings_includePinnedHint',
       makeToggle(draft.general.includePinned, (value) => {
         draft.general.includePinned = value;
         renderContent();
-      }, 'settings.includePinned')),
-    draft.general.includePinned ? sectionNote('settings.includePinnedWarning', 'warning') : null,
-    settingRow('settings.minGroupSize', 'settings.minGroupSizeHint',
+      }, 'settings_includePinned')),
+    draft.general.includePinned ? sectionNote('settings_includePinnedWarning', 'warning') : null,
+    settingRow('settings_minGroupSize', 'settings_minGroupSizeHint',
       makeSegmented([
         { value: 2, label: '2' },
         { value: 3, label: '3' },
         { value: 4, label: '4' },
-      ], draft.general.minGroupSize, (value) => { draft.general.minGroupSize = Number(value); }, 'settings.minGroupSize'), 'has-segmented'),
+      ], draft.general.minGroupSize, (value) => { draft.general.minGroupSize = Number(value); }, 'settings_minGroupSize'), 'has-segmented'),
     (() => {
       const control = makeToggle(draft.general.dissolveSingletons, (value) => {
         draft.general.dissolveSingletons = value;
-      }, 'settings.dissolveSingletons');
+      }, 'settings_dissolveSingletons');
       const canUngroup = detectCapabilities(api).ungroup;
       const disabled = !auto || !canUngroup;
       if (disabled) control.querySelector('input').disabled = true;
-      return settingRow('settings.dissolveSingletons', 'settings.dissolveSingletonsHint', control, disabled ? 'is-disabled' : '');
+      return settingRow('settings_dissolveSingletons', 'settings_dissolveSingletonsHint', control, disabled ? 'is-disabled' : '');
     })(),
     zenNote(),
   ];
@@ -333,22 +333,22 @@ function buildGeneral() {
 
 function buildGrouping() {
   const rows = [
-    sectionNote('settings.groupingNote'),
-    settingRow('settings.normalization', 'settings.normalizationHint',
+    sectionNote('settings_groupingNote'),
+    settingRow('settings_normalization', 'settings_normalizationHint',
       makeSegmented([
-        { value: 'hostname', labelKey: 'settings.normalizationHostname' },
-        { value: 'registrableDomain', labelKey: 'settings.normalizationRegistrable' },
-      ], draft.grouping.normalization, (value) => { draft.grouping.normalization = value; }, 'settings.normalization'), 'has-segmented'),
-    settingRow('settings.stripWww', 'settings.stripWwwHint',
-      makeToggle(draft.grouping.stripWww, (value) => { draft.grouping.stripWww = value; }, 'settings.stripWww')),
-    settingRow('settings.colorMode', 'settings.colorModeHint',
+        { value: 'hostname', labelKey: 'settings_normalizationHostname' },
+        { value: 'registrableDomain', labelKey: 'settings_normalizationRegistrable' },
+      ], draft.grouping.normalization, (value) => { draft.grouping.normalization = value; }, 'settings_normalization'), 'has-segmented'),
+    settingRow('settings_stripWww', 'settings_stripWwwHint',
+      makeToggle(draft.grouping.stripWww, (value) => { draft.grouping.stripWww = value; }, 'settings_stripWww')),
+    settingRow('settings_colorMode', 'settings_colorModeHint',
       makeSegmented([
-        { value: 'deterministic', labelKey: 'settings.deterministic' },
-        { value: 'fixed', labelKey: 'settings.fixed' },
+        { value: 'deterministic', labelKey: 'settings_deterministic' },
+        { value: 'fixed', labelKey: 'settings_fixed' },
       ], draft.grouping.colorMode, (value) => {
         draft.grouping.colorMode = value;
         renderContent();
-      }, 'settings.colorMode'), 'has-segmented'),
+      }, 'settings_colorMode'), 'has-segmented'),
   ];
   if (draft.grouping.colorMode === 'fixed') rows.push(makeColorRow());
   return rows;
@@ -358,8 +358,8 @@ function buildBuiltinRulesSection() {
   if (!draft.rules.browserPages) draft.rules.browserPages = { enabled: true };
   const rule = draft.rules.browserPages;
   const section = h('div', 'rules-subsection');
-  section.append(h('h3', 'rules-heading', t('settings.builtinRules')));
-  section.append(h('p', 'rule-note', t('settings.builtinRulesHint')));
+  section.append(h('h3', 'rules-heading', t('settings_builtinRules')));
+  section.append(h('p', 'rule-note', t('settings_builtinRulesHint')));
 
   const card = h('div', 'cluster-card' + (rule.enabled === false ? ' is-disabled' : ''));
   const swatch = h('span', 'cluster-swatch is-auto');
@@ -367,16 +367,16 @@ function buildBuiltinRulesSection() {
   const main = h('div', 'cluster-card-main');
   const titleRow = h('div', 'cluster-card-title-row');
   titleRow.append(
-    h('span', 'cluster-card-title', t('settings.browserPages')),
-    h('span', 'cluster-badge', t('settings.builtinBadge')),
+    h('span', 'cluster-card-title', t('settings_browserPages')),
+    h('span', 'cluster-badge', t('settings_builtinBadge')),
   );
-  main.append(titleRow, h('span', 'cluster-card-domains', t('settings.browserPagesExamples')));
+  main.append(titleRow, h('span', 'cluster-card-domains', t('settings_browserPagesExamples')));
   const actions = h('div', 'cluster-card-actions');
   const enabled = h('input');
   enabled.type = 'checkbox';
   enabled.checked = rule.enabled !== false;
-  enabled.setAttribute('aria-label', t('settings.browserPagesToggle') + ': ' + t('settings.browserPages'));
-  enabled.title = t('settings.browserPagesToggle');
+  enabled.setAttribute('aria-label', t('settings_browserPagesToggle') + ': ' + t('settings_browserPages'));
+  enabled.title = t('settings_browserPagesToggle');
   enabled.addEventListener('change', () => {
     rule.enabled = enabled.checked;
     renderContent();
@@ -386,17 +386,17 @@ function buildBuiltinRulesSection() {
   card.append(swatch, main, actions);
   const list = h('div', 'cluster-list');
   list.append(card);
-  section.append(list, h('p', 'rule-note', t('settings.browserPagesExcluded')));
+  section.append(list, h('p', 'rule-note', t('settings_browserPagesExcluded')));
   return section;
 }
 
 function buildCustomRulesSection() {
   const section = h('div', 'rules-subsection');
   const headingRow = h('div', 'rules-heading-row');
-  headingRow.append(h('h3', 'rules-heading', t('settings.customRules')));
+  headingRow.append(h('h3', 'rules-heading', t('settings_customRules')));
 
   const tools = h('div', 'rules-tools');
-  const exportRules = h('button', 'btn btn-xs btn-secondary', t('settings.exportRules'));
+  const exportRules = h('button', 'btn btn-xs btn-secondary', t('settings_exportRules'));
   exportRules.type = 'button';
   exportRules.addEventListener('click', () => {
     const payload = JSON.stringify({ version: 1, rules: draft.rules.custom }, null, 2);
@@ -408,7 +408,7 @@ function buildCustomRulesSection() {
     link.remove();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   });
-  const importRules = h('button', 'btn btn-xs btn-secondary', t('settings.importRules'));
+  const importRules = h('button', 'btn btn-xs btn-secondary', t('settings_importRules'));
   importRules.type = 'button';
   importRules.addEventListener('click', () => {
     const picker = h('input');
@@ -427,9 +427,9 @@ function buildCustomRulesSection() {
         editingCustomRuleId = null;
         renderContent();
         markDirty();
-        showToast('settings.rulesImported');
+        showToast('settings_rulesImported');
       } catch {
-        showToast('settings.rulesImportError', 'error');
+        showToast('settings_rulesImportError', 'error');
       }
     });
     document.body.append(picker);
@@ -437,11 +437,11 @@ function buildCustomRulesSection() {
   });
   tools.append(exportRules, importRules);
   headingRow.append(tools);
-  section.append(headingRow, h('p', 'rule-note', t('settings.customRulesHint')));
+  section.append(headingRow, h('p', 'rule-note', t('settings_customRulesHint')));
 
   const list = h('div', 'cluster-list');
   if (!draft.rules.custom.length) {
-    list.append(h('p', 'cluster-empty', t('settings.ruleEmpty')));
+    list.append(h('p', 'cluster-empty', t('settings_ruleEmpty')));
   }
   draft.rules.custom.forEach((rule, index) => {
     const card = h('div', 'cluster-card' + (rule.enabled === false ? ' is-disabled' : ''));
@@ -451,8 +451,8 @@ function buildCustomRulesSection() {
     const titleRow = h('div', 'cluster-card-title-row');
     titleRow.append(h('span', 'cluster-card-title', rule.name));
     const priority = h('span', 'cluster-priority', String(rule.priority));
-    priority.title = t('settings.rulePriority') + ': ' + rule.priority;
-    priority.setAttribute('aria-label', t('settings.rulePriority') + ': ' + rule.priority);
+    priority.title = t('settings_rulePriority') + ': ' + rule.priority;
+    priority.setAttribute('aria-label', t('settings_rulePriority') + ': ' + rule.priority);
     titleRow.append(priority);
     main.append(titleRow, h('span', 'cluster-card-domains', ruleSummary(rule)));
     const actions = h('div', 'cluster-card-actions');
@@ -460,8 +460,8 @@ function buildCustomRulesSection() {
     const enabled = h('input');
     enabled.type = 'checkbox';
     enabled.checked = rule.enabled !== false;
-    enabled.setAttribute('aria-label', t('settings.ruleEnabled') + ': ' + rule.name);
-    enabled.title = t('settings.ruleEnabled');
+    enabled.setAttribute('aria-label', t('settings_ruleEnabled') + ': ' + rule.name);
+    enabled.title = t('settings_ruleEnabled');
     enabled.addEventListener('change', () => {
       rule.enabled = enabled.checked;
       renderContent();
@@ -472,22 +472,22 @@ function buildCustomRulesSection() {
     const up = h('button', 'btn btn-xs btn-secondary', '↑');
     up.type = 'button';
     up.disabled = index === 0;
-    up.setAttribute('aria-label', t('settings.moveUp'));
-    up.title = t('settings.moveUp');
+    up.setAttribute('aria-label', t('settings_moveUp'));
+    up.title = t('settings_moveUp');
     up.addEventListener('click', () => moveCustomRule(index, -1));
     const down = h('button', 'btn btn-xs btn-secondary', '↓');
     down.type = 'button';
     down.disabled = index === draft.rules.custom.length - 1;
-    down.setAttribute('aria-label', t('settings.moveDown'));
-    down.title = t('settings.moveDown');
+    down.setAttribute('aria-label', t('settings_moveDown'));
+    down.title = t('settings_moveDown');
     down.addEventListener('click', () => moveCustomRule(index, 1));
-    const edit = h('button', 'btn btn-xs btn-secondary', t('settings.edit'));
+    const edit = h('button', 'btn btn-xs btn-secondary', t('settings_edit'));
     edit.type = 'button';
     edit.addEventListener('click', () => {
       editingCustomRuleId = rule.id;
       renderContent();
     });
-    const remove = h('button', 'btn btn-xs btn-danger', t('settings.remove'));
+    const remove = h('button', 'btn btn-xs btn-danger', t('settings_remove'));
     remove.type = 'button';
     remove.addEventListener('click', () => {
       draft.rules.custom = draft.rules.custom.filter((entry) => entry.id !== rule.id);
@@ -505,7 +505,7 @@ function buildCustomRulesSection() {
     ? draft.rules.custom.find((rule) => rule.id === editingCustomRuleId)
     : null;
   const editor = h('div', 'cluster-editor');
-  editor.append(h('div', 'rules-heading', t(editing ? 'settings.editRule' : 'settings.addRule')));
+  editor.append(h('div', 'rules-heading', t(editing ? 'settings_editRule' : 'settings_addRule')));
 
   const field = (labelKey, control) => {
     const wrap = h('label', 'cluster-field');
@@ -516,7 +516,7 @@ function buildCustomRulesSection() {
   const nameInput = h('input');
   nameInput.type = 'text';
   nameInput.maxLength = 40;
-  nameInput.placeholder = t('settings.groupNamePlaceholder');
+  nameInput.placeholder = t('settings_groupNamePlaceholder');
   nameInput.value = editing ? editing.name : '';
 
   const priorityInput = h('input');
@@ -528,25 +528,25 @@ function buildCustomRulesSection() {
 
   const hostInput = h('input');
   hostInput.type = 'text';
-  hostInput.placeholder = t('settings.groupDomainsPlaceholder');
+  hostInput.placeholder = t('settings_groupDomainsPlaceholder');
   hostInput.value = editing ? editing.match.hosts.join(', ') : '';
 
   const urlInput = h('input');
   urlInput.type = 'text';
-  urlInput.placeholder = t('settings.ruleUrlsPlaceholder');
+  urlInput.placeholder = t('settings_ruleUrlsPlaceholder');
   urlInput.value = editing ? editing.match.urlPatterns.join(', ') : '';
 
   const titleInput = h('input');
   titleInput.type = 'text';
-  titleInput.placeholder = t('settings.ruleTitlesPlaceholder');
+  titleInput.placeholder = t('settings_ruleTitlesPlaceholder');
   titleInput.value = editing ? editing.match.titleKeywords.join(', ') : '';
 
   const colorSelect = h('select');
-  const autoColor = h('option', '', t('settings.groupColorAuto'));
+  const autoColor = h('option', '', t('settings_groupColorAuto'));
   autoColor.value = 'auto';
   colorSelect.append(autoColor);
   for (const color of COLORS) {
-    const option = h('option', '', t('settings.color' + color.charAt(0).toUpperCase() + color.slice(1)));
+    const option = h('option', '', t('settings_color' + color.charAt(0).toUpperCase() + color.slice(1)));
     option.value = color;
     colorSelect.append(option);
   }
@@ -562,25 +562,25 @@ function buildCustomRulesSection() {
     const titles = parseKeywordList(titleInput.value);
     error.hidden = true;
     if (!name) {
-      error.textContent = t('settings.ruleEmptyName');
+      error.textContent = t('settings_ruleEmptyName');
       error.hidden = false;
       nameInput.focus();
       return;
     }
     if (duplicateRuleName(name, editing ? editing.id : null)) {
-      error.textContent = t('settings.duplicateRuleName');
+      error.textContent = t('settings_duplicateRuleName');
       error.hidden = false;
       nameInput.focus();
       return;
     }
     if (!hosts.length && !urls.length && !titles.length) {
-      error.textContent = t('settings.ruleEmptyMatch');
+      error.textContent = t('settings_ruleEmptyMatch');
       error.hidden = false;
       hostInput.focus();
       return;
     }
     if (hosts.some((host) => !isValidDomainEntry(host))) {
-      error.textContent = t('settings.invalidHost');
+      error.textContent = t('settings_invalidHost');
       error.hidden = false;
       hostInput.focus();
       return;
@@ -609,7 +609,7 @@ function buildCustomRulesSection() {
 
   const actions = h('div', 'cluster-editor-actions');
   if (editing) {
-    const cancel = h('button', 'btn btn-sm btn-secondary', t('settings.cancel'));
+    const cancel = h('button', 'btn btn-sm btn-secondary', t('settings_cancel'));
     cancel.type = 'button';
     cancel.addEventListener('click', () => {
       editingCustomRuleId = null;
@@ -617,7 +617,7 @@ function buildCustomRulesSection() {
     });
     actions.append(cancel);
   }
-  const save = h('button', 'btn btn-sm btn-primary', t(editing ? 'settings.saveRule' : 'settings.addRule'));
+  const save = h('button', 'btn btn-sm btn-primary', t(editing ? 'settings_saveRule' : 'settings_addRule'));
   save.type = 'button';
   save.addEventListener('click', submitRule);
   actions.append(save);
@@ -625,14 +625,14 @@ function buildCustomRulesSection() {
   const foot = h('div', 'cluster-editor-foot');
   foot.append(actions);
   editor.append(
-    field('settings.groupName', nameInput),
-    field('settings.rulePriority', priorityInput),
-    h('p', 'rule-note', t('settings.rulePriorityHint')),
-    field('settings.ruleHosts', hostInput),
-    field('settings.ruleUrls', urlInput),
-    field('settings.ruleTitles', titleInput),
-    field('settings.groupColor', colorSelect),
-    h('p', 'rule-note', t('settings.ruleMatchHint')),
+    field('settings_groupName', nameInput),
+    field('settings_rulePriority', priorityInput),
+    h('p', 'rule-note', t('settings_rulePriorityHint')),
+    field('settings_ruleHosts', hostInput),
+    field('settings_ruleUrls', urlInput),
+    field('settings_ruleTitles', titleInput),
+    field('settings_groupColor', colorSelect),
+    h('p', 'rule-note', t('settings_ruleMatchHint')),
     error,
     foot,
   );
@@ -648,12 +648,12 @@ function buildRules() {
     : null;
 
   const groupsSection = h('div', 'rules-subsection');
-  groupsSection.append(h('h3', 'rules-heading', t('settings.domainGroups')));
-  groupsSection.append(h('p', 'rule-note', t('settings.domainGroupsHint')));
+  groupsSection.append(h('h3', 'rules-heading', t('settings_domainGroups')));
+  groupsSection.append(h('p', 'rule-note', t('settings_domainGroupsHint')));
 
   const groupList = h('div', 'cluster-list');
   if (!draft.rules.domainGroups.length) {
-    groupList.append(h('p', 'cluster-empty', t('settings.groupEmpty')));
+    groupList.append(h('p', 'cluster-empty', t('settings_groupEmpty')));
   }
   draft.rules.domainGroups.forEach((group, index) => {
     const card = h('div', 'cluster-card' + (group.enabled === false ? ' is-disabled' : ''));
@@ -667,8 +667,8 @@ function buildRules() {
     const enabled = h('input');
     enabled.type = 'checkbox';
     enabled.checked = group.enabled !== false;
-    enabled.setAttribute('aria-label', t('settings.groupEnabled') + ': ' + group.title);
-    enabled.title = t('settings.groupEnabled');
+    enabled.setAttribute('aria-label', t('settings_groupEnabled') + ': ' + group.title);
+    enabled.title = t('settings_groupEnabled');
     enabled.addEventListener('change', () => {
       group.enabled = enabled.checked;
       renderContent();
@@ -679,22 +679,22 @@ function buildRules() {
     const up = h('button', 'btn btn-xs btn-secondary', '↑');
     up.type = 'button';
     up.disabled = index === 0;
-    up.setAttribute('aria-label', t('settings.moveUp'));
-    up.title = t('settings.moveUp');
+    up.setAttribute('aria-label', t('settings_moveUp'));
+    up.title = t('settings_moveUp');
     up.addEventListener('click', () => moveDomainGroup(index, -1));
     const down = h('button', 'btn btn-xs btn-secondary', '↓');
     down.type = 'button';
     down.disabled = index === draft.rules.domainGroups.length - 1;
-    down.setAttribute('aria-label', t('settings.moveDown'));
-    down.title = t('settings.moveDown');
+    down.setAttribute('aria-label', t('settings_moveDown'));
+    down.title = t('settings_moveDown');
     down.addEventListener('click', () => moveDomainGroup(index, 1));
-    const edit = h('button', 'btn btn-xs btn-secondary', t('settings.edit'));
+    const edit = h('button', 'btn btn-xs btn-secondary', t('settings_edit'));
     edit.type = 'button';
     edit.addEventListener('click', () => {
       editingDomainGroupId = group.id;
       renderContent();
     });
-    const remove = h('button', 'btn btn-xs btn-danger', t('settings.remove'));
+    const remove = h('button', 'btn btn-xs btn-danger', t('settings_remove'));
     remove.type = 'button';
     remove.addEventListener('click', () => {
       draft.rules.domainGroups = draft.rules.domainGroups.filter((entry) => entry.id !== group.id);
@@ -709,33 +709,33 @@ function buildRules() {
   groupsSection.append(groupList);
 
   const editor = h('div', 'cluster-editor');
-  editor.append(h('div', 'rules-heading', t(editing ? 'settings.editDomainGroup' : 'settings.addDomainGroup')));
+  editor.append(h('div', 'rules-heading', t(editing ? 'settings_editDomainGroup' : 'settings_addDomainGroup')));
 
   const nameField = h('label', 'cluster-field');
-  nameField.append(h('span', 'cluster-field-label', t('settings.groupName')));
+  nameField.append(h('span', 'cluster-field-label', t('settings_groupName')));
   const nameInput = h('input');
   nameInput.type = 'text';
   nameInput.maxLength = 40;
-  nameInput.placeholder = t('settings.groupNamePlaceholder');
+  nameInput.placeholder = t('settings_groupNamePlaceholder');
   nameInput.value = editing ? editing.title : '';
   nameField.append(nameInput);
 
   const domainField = h('label', 'cluster-field');
-  domainField.append(h('span', 'cluster-field-label', t('settings.groupDomains')));
+  domainField.append(h('span', 'cluster-field-label', t('settings_groupDomains')));
   const domainInput = h('input');
   domainInput.type = 'text';
-  domainInput.placeholder = t('settings.groupDomainsPlaceholder');
+  domainInput.placeholder = t('settings_groupDomainsPlaceholder');
   domainInput.value = editing ? editing.domains.join(', ') : '';
   domainField.append(domainInput);
 
   const colorField = h('label', 'cluster-field');
-  colorField.append(h('span', 'cluster-field-label', t('settings.groupColor')));
+  colorField.append(h('span', 'cluster-field-label', t('settings_groupColor')));
   const colorSelect = h('select');
-  const autoColor = h('option', '', t('settings.groupColorAuto'));
+  const autoColor = h('option', '', t('settings_groupColorAuto'));
   autoColor.value = 'auto';
   colorSelect.append(autoColor);
   for (const color of COLORS) {
-    const option = h('option', '', t('settings.color' + color.charAt(0).toUpperCase() + color.slice(1)));
+    const option = h('option', '', t('settings_color' + color.charAt(0).toUpperCase() + color.slice(1)));
     option.value = color;
     colorSelect.append(option);
   }
@@ -750,7 +750,7 @@ function buildRules() {
   function updateWarning() {
     const duplicate = duplicateDomainName(parseDomainList(domainInput.value), editing ? editing.id : null);
     if (duplicate) {
-      warning.textContent = t('settings.duplicateDomainWarning', { name: duplicate });
+      warning.textContent = t('settings_duplicateDomainWarning', { name: duplicate });
       warning.hidden = false;
     } else {
       warning.hidden = true;
@@ -762,7 +762,7 @@ function buildRules() {
     const domains = parseDomainList(domainInput.value);
     error.hidden = true;
     if (!title) {
-      error.textContent = t('settings.invalidGroupName');
+      error.textContent = t('settings_invalidGroupName');
       error.hidden = false;
       nameInput.focus();
       return;
@@ -771,13 +771,13 @@ function buildRules() {
       (group) => group.id !== (editing ? editing.id : null) && group.title.toLowerCase() === title.toLowerCase(),
     );
     if (duplicateName) {
-      error.textContent = t('settings.duplicateGroupName');
+      error.textContent = t('settings_duplicateGroupName');
       error.hidden = false;
       nameInput.focus();
       return;
     }
     if (!domains.length || domains.some((domain) => !isValidDomainEntry(domain))) {
-      error.textContent = t('settings.invalidGroupDomains');
+      error.textContent = t('settings_invalidGroupDomains');
       error.hidden = false;
       domainInput.focus();
       return;
@@ -797,7 +797,7 @@ function buildRules() {
 
   const editorActions = h('div', 'cluster-editor-actions');
   if (editing) {
-    const cancel = h('button', 'btn btn-sm btn-secondary', t('settings.cancel'));
+    const cancel = h('button', 'btn btn-sm btn-secondary', t('settings_cancel'));
     cancel.type = 'button';
     cancel.addEventListener('click', () => {
       editingDomainGroupId = null;
@@ -805,7 +805,7 @@ function buildRules() {
     });
     editorActions.append(cancel);
   }
-  const saveGroup = h('button', 'btn btn-sm btn-primary', t(editing ? 'settings.saveGroup' : 'settings.addGroup'));
+  const saveGroup = h('button', 'btn btn-sm btn-primary', t(editing ? 'settings_saveGroup' : 'settings_addGroup'));
   saveGroup.type = 'button';
   saveGroup.addEventListener('click', submit);
   editorActions.append(saveGroup);
@@ -817,18 +817,18 @@ function buildRules() {
   wrap.append(groupsSection);
 
   const excludedSection = h('div', 'rules-subsection');
-  excludedSection.append(h('h3', 'rules-heading', t('settings.excluded')));
+  excludedSection.append(h('h3', 'rules-heading', t('settings_excluded')));
   const list = h('div', 'blacklist-list');
   if (!draft.rules.excludedDomains.length) {
-    list.append(h('span', 'blacklist-empty', t('settings.none')));
+    list.append(h('span', 'blacklist-empty', t('settings_none')));
   }
   for (const domain of draft.rules.excludedDomains) {
     const item = h('span', 'blacklist-item');
     item.append(h('span', '', domain));
     const remove = h('button', 'delete-btn');
     remove.type = 'button';
-    remove.setAttribute('aria-label', t('settings.remove') + ' ' + domain);
-    remove.title = t('settings.remove');
+    remove.setAttribute('aria-label', t('settings_remove') + ' ' + domain);
+    remove.title = t('settings_remove');
     remove.innerHTML = icon('x', 14);
     remove.addEventListener('click', () => {
       draft.rules.excludedDomains = draft.rules.excludedDomains.filter((entry) => entry !== domain);
@@ -842,17 +842,17 @@ function buildRules() {
   const form = h('div', 'blacklist-input-row');
   const input = h('input');
   input.type = 'text';
-  input.placeholder = t('settings.addDomain');
-  input.setAttribute('aria-label', t('settings.addDomain'));
+  input.placeholder = t('settings_addDomain');
+  input.setAttribute('aria-label', t('settings_addDomain'));
   const excludedError = h('p', 'form-error');
   excludedError.hidden = true;
-  const add = h('button', 'btn btn-sm btn-primary', t('settings.add'));
+  const add = h('button', 'btn btn-sm btn-primary', t('settings_add'));
   add.type = 'button';
   function submitExcluded() {
     const raw = normalizeDomainInput(input.value);
     if (!raw) return;
     if (!isValidDomainEntry(raw)) {
-      excludedError.textContent = t('settings.invalidHost');
+      excludedError.textContent = t('settings_invalidHost');
       excludedError.hidden = false;
       return;
     }
@@ -871,7 +871,7 @@ function buildRules() {
   });
   form.append(input, add);
 
-  const hint = h('p', 'rule-note', t('settings.excludedHint'));
+  const hint = h('p', 'rule-note', t('settings_excludedHint'));
   excludedSection.append(list, form, excludedError, hint);
   wrap.append(excludedSection);
 
@@ -882,18 +882,18 @@ function buildRules() {
 
 function buildAppearance() {
   return [
-    settingRow('settings.theme', 'settings.themeHint',
+    settingRow('settings_theme', 'settings_themeHint',
       makeSegmented([
-        { value: 'system', labelKey: 'settings.system' },
-        { value: 'dark', labelKey: 'settings.dark' },
-        { value: 'light', labelKey: 'settings.light' },
+        { value: 'system', labelKey: 'settings_system' },
+        { value: 'dark', labelKey: 'settings_dark' },
+        { value: 'light', labelKey: 'settings_light' },
       ], draft.appearance.theme, (value) => {
         draft.appearance.theme = value;
         applyTheme(value);
-      }, 'settings.theme'), 'has-segmented'),
-    settingRow('settings.language', 'settings.languageHint',
+      }, 'settings_theme'), 'has-segmented'),
+    settingRow('settings_language', 'settings_languageHint',
       makeSegmented([
-        { value: 'auto', labelKey: 'settings.auto' },
+        { value: 'auto', labelKey: 'settings_auto' },
         { value: 'en', label: 'English' },
         { value: 'zh_CN', label: '中文' },
       ], draft.appearance.language, async (value) => {
@@ -902,7 +902,7 @@ function buildAppearance() {
         renderTabs();
         renderContent();
         applyStatic(document);
-      }, 'settings.language'), 'has-segmented'),
+      }, 'settings_language'), 'has-segmented'),
   ];
 }
 
@@ -914,7 +914,7 @@ function buildAbout() {
   const heroText = h('div', 'about-hero-text');
   heroText.append(
     h('div', 'about-name', 'Huddler'),
-    h('p', 'about-tagline', t('settings.aboutBody')),
+    h('p', 'about-tagline', t('settings_aboutBody')),
   );
   hero.append(logo, heroText);
 
@@ -934,14 +934,14 @@ function buildAbout() {
     return item;
   };
 
-  const yesNo = (value) => h('span', '', t(value ? 'settings.capYes' : 'settings.capNo'));
+  const yesNo = (value) => h('span', '', t(value ? 'settings_capYes' : 'settings_capNo'));
   meta.append(
-    row('settings.version', h('span', '', 'v' + api.runtime.getManifest().version), 'info'),
-    row('settings.capGroup', yesNo(caps.group), 'layers'),
-    row('settings.capUngroup', yesNo(caps.ungroup), 'x'),
-    row('settings.capQuery', yesNo(caps.queryGroups), 'eye'),
-    row('settings.capUpdate', yesNo(caps.updateGroup), 'settings'),
-    row('settings.privacy', h('span', '', t('settings.footerPrivacy')), 'shield'),
+    row('settings_version', h('span', '', 'v' + api.runtime.getManifest().version), 'info'),
+    row('settings_capGroup', yesNo(caps.group), 'layers'),
+    row('settings_capUngroup', yesNo(caps.ungroup), 'x'),
+    row('settings_capQuery', yesNo(caps.queryGroups), 'eye'),
+    row('settings_capUpdate', yesNo(caps.updateGroup), 'settings'),
+    row('settings_privacy', h('span', '', t('settings_footerPrivacy')), 'shield'),
   );
 
   const pill = h('a', 'about-pill');
@@ -952,7 +952,7 @@ function buildAbout() {
   const arrow = h('span', 'about-pill-icon');
   arrow.innerHTML = icon('tag', 12);
   pill.append(arrow);
-  meta.append(row('settings.project', pill, 'info'));
+  meta.append(row('settings_project', pill, 'info'));
 
   const section = h('section', 'section-body about-section');
   section.append(hero, meta);
@@ -1010,8 +1010,8 @@ function markDirty() {
   const dirty = isDirty();
   document.body.classList.toggle('is-dirty', dirty);
   const text = document.getElementById('saveStateText');
-  text.textContent = t(dirty ? 'settings.unsaved' : 'settings.saved');
-  text.setAttribute('data-i18n', dirty ? 'settings.unsaved' : 'settings.saved');
+  text.textContent = t(dirty ? 'settings_unsaved' : 'settings_saved');
+  text.setAttribute('data-i18n', dirty ? 'settings_unsaved' : 'settings_saved');
   document.getElementById('btnSave').disabled = !dirty || busy;
   document.body.dataset.dirty = String(dirty);
 }
@@ -1035,7 +1035,7 @@ async function save() {
   await writeSettings(draft);
   busy = false;
   markDirty();
-  showToast('settings.saved');
+  showToast('settings_saved');
 }
 
 async function init() {
@@ -1047,7 +1047,7 @@ async function init() {
   applyTheme(draft.appearance.theme);
   watchSystemTheme(() => draft.appearance.theme);
   document.getElementById('versionBadge').textContent = 'v' + api.runtime.getManifest().version;
-  document.getElementById('footerAuthorText').textContent = t('settings.footerAuthor');
+  document.getElementById('footerAuthorText').textContent = t('settings_footerAuthor');
 
   renderTabs();
   renderContent();

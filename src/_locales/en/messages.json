@@ -8,514 +8,514 @@
   "actionTitle": {
     "message": "Huddler — tidy native tab groups"
   },
-  "popup.huddle": {
+  "popup_huddle": {
     "message": "Huddle now"
   },
-  "popup.huddling": {
+  "popup_huddling": {
     "message": "Huddling…"
   },
-  "popup.readyTitle": {
+  "popup_readyTitle": {
     "message": "{count} groups ready to huddle"
   },
-  "popup.readyHint": {
+  "popup_readyHint": {
     "message": "Only open tabs move. No tab is closed, no existing group is touched."
   },
-  "popup.doneTitle": {
+  "popup_doneTitle": {
     "message": "Everything's huddled"
   },
-  "popup.doneHint": {
+  "popup_doneHint": {
     "message": "Your open tabs already sit in the right groups."
   },
-  "popup.few": {
+  "popup_few": {
     "message": "Open a couple more tabs first"
   },
-  "popup.fewHint": {
+  "popup_fewHint": {
     "message": "Huddling needs at least two tabs from the same site."
   },
-  "popup.unsupported": {
+  "popup_unsupported": {
     "message": "This browser cannot group tabs natively"
   },
-  "popup.unsupportedHint": {
+  "popup_unsupportedHint": {
     "message": "Huddler needs the tabGroups API (Firefox 142+ or Chrome 116+)."
   },
-  "popup.sectionStatus": {
+  "popup_sectionStatus": {
     "message": "Huddle"
   },
-  "popup.sectionPreview": {
+  "popup_sectionPreview": {
     "message": "Preview"
   },
-  "popup.sectionThisSite": {
+  "popup_sectionThisSite": {
     "message": "This site"
   },
-  "popup.previewNote": {
+  "popup_previewNote": {
     "message": "Preview only — nothing moves until you huddle."
   },
-  "popup.previewEmpty": {
+  "popup_previewEmpty": {
     "message": "Nothing to preview yet."
   },
-  "popup.noWork": {
+  "popup_noWork": {
     "message": "Nothing to group yet."
   },
-  "popup.create": {
+  "popup_create": {
     "message": "New group · {count}"
   },
-  "popup.join": {
+  "popup_join": {
     "message": "Join group · {count}"
   },
-  "popup.error": {
+  "popup_error": {
     "message": "Something stopped halfway. Your tabs are untouched."
   },
-  "popup.counts": {
+  "popup_counts": {
     "message": "{tabs} tabs · {groups} groups"
   },
-  "popup.blockSite": {
+  "popup_blockSite": {
     "message": "Don't group this site"
   },
-  "popup.unblockSite": {
+  "popup_unblockSite": {
     "message": "Group this site again"
   },
-  "popup.blockSiteHint": {
+  "popup_blockSiteHint": {
     "message": "Skipped in every huddle until you undo this."
   },
-  "popup.siteExcluded": {
+  "popup_siteExcluded": {
     "message": "This site is skipped."
   },
-  "popup.settings": {
+  "popup_settings": {
     "message": "Settings"
   },
-  "popup.theme": {
+  "popup_theme": {
     "message": "Theme"
   },
-  "settings.title": {
+  "settings_title": {
     "message": "Huddler settings"
   },
-  "settings.titleSuffix": {
+  "settings_titleSuffix": {
     "message": "settings"
   },
-  "settings.general": {
+  "settings_general": {
     "message": "General"
   },
-  "settings.grouping": {
+  "settings_grouping": {
     "message": "Grouping"
   },
-  "settings.groupingNote": {
+  "settings_groupingNote": {
     "message": "These options only shape new groups. Groups that already exist keep their title, color and collapsed state."
   },
-  "settings.rules": {
+  "settings_rules": {
     "message": "Rules"
   },
-  "settings.appearance": {
+  "settings_appearance": {
     "message": "Appearance"
   },
-  "settings.about": {
+  "settings_about": {
     "message": "About"
   },
-  "settings.save": {
+  "settings_save": {
     "message": "Save"
   },
-  "settings.reset": {
+  "settings_reset": {
     "message": "Reset"
   },
-  "settings.saved": {
+  "settings_saved": {
     "message": "All changes saved"
   },
-  "settings.unsaved": {
+  "settings_unsaved": {
     "message": "Unsaved changes"
   },
-  "settings.autoGroup": {
+  "settings_autoGroup": {
     "message": "Group automatically"
   },
-  "settings.autoGroupHint": {
+  "settings_autoGroupHint": {
     "message": "When on, Huddler waits until you pause, then gathers tabs from the same site into groups. Turn it off anytime; groups you already have stay as they are."
   },
-  "settings.scope": {
+  "settings_scope": {
     "message": "Where to tidy"
   },
-  "settings.scopeHint": {
+  "settings_scopeHint": {
     "message": "Current window: only the window you are using; other windows wait until you switch to them. All windows: every window is tidied on its own. Tabs never move between windows, and groups never mix across windows."
   },
-  "settings.scopeWindow": {
+  "settings_scopeWindow": {
     "message": "Current window"
   },
-  "settings.scopeAll": {
+  "settings_scopeAll": {
     "message": "All windows"
   },
-  "settings.generalNote": {
+  "settings_generalNote": {
     "message": "Only tabs that are not already in a group are moved. Tabs you grouped by hand stay put; pinned tabs stay too unless you include them below."
   },
-  "settings.debounce": {
+  "settings_debounce": {
     "message": "Wait before tidying"
   },
-  "settings.debounceHint": {
+  "settings_debounceHint": {
     "message": "After you stop moving tabs, how long Huddler waits before tidying. Shorter reacts faster but may step in before you finish dragging; longer is calmer but slower."
   },
-  "settings.triggersHint": {
+  "settings_triggersHint": {
     "message": "Pick which actions start auto-grouping. These switches only work while auto-grouping is on; turn all four off and Huddler stays hands-off."
   },
-  "settings.triggerCreated": {
+  "settings_triggerCreated": {
     "message": "Opening a tab"
   },
-  "settings.triggerCreatedHint": {
+  "settings_triggerCreatedHint": {
     "message": "Tidies when you open a new tab, for example with Ctrl+T or from a link in another app."
   },
-  "settings.triggerUpdated": {
+  "settings_triggerUpdated": {
     "message": "Navigating a tab"
   },
-  "settings.triggerUpdatedHint": {
+  "settings_triggerUpdatedHint": {
     "message": "Tidies when a tab loads a new address, for example after you click a link and land on another page."
   },
-  "settings.triggerMoved": {
+  "settings_triggerMoved": {
     "message": "Moving a tab"
   },
-  "settings.triggerMovedHint": {
+  "settings_triggerMovedHint": {
     "message": "Tidies after you drag a tab to a new spot and let go."
   },
-  "settings.triggerActivated": {
+  "settings_triggerActivated": {
     "message": "Switching tabs"
   },
-  "settings.triggerActivatedHint": {
+  "settings_triggerActivatedHint": {
     "message": "Tidies when you switch to another tab. Turn it on if you want a quick tidy on every switch; leave it off if that feels distracting."
   },
-  "settings.includePinned": {
+  "settings_includePinned": {
     "message": "Include pinned tabs"
   },
-  "settings.includePinnedHint": {
+  "settings_includePinnedHint": {
     "message": "Pinned tabs (the ones with a pin at the left of the tab strip) are left alone by default. Turn this on and they can be grouped too. Zen Essentials count as pinned tabs."
   },
-  "settings.includePinnedWarning": {
+  "settings_includePinnedWarning": {
     "message": "On: pinned tabs and Zen Essentials can be moved into same-site groups. If you are not sure, leave this off."
   },
-  "settings.minGroupSize": {
+  "settings_minGroupSize": {
     "message": "Tabs needed for a new group"
   },
-  "settings.minGroupSizeHint": {
+  "settings_minGroupSizeHint": {
     "message": "How many tabs from the same site are needed before Huddler makes a new group. At 2, a pair is enough. In auto mode, if a group for that site already exists, a single new tab can still join it."
   },
-  "settings.dissolveSingletons": {
+  "settings_dissolveSingletons": {
     "message": "Dissolve groups left with one tab"
   },
-  "settings.dissolveSingletonsHint": {
+  "settings_dissolveSingletonsHint": {
     "message": "After auto-grouping, ungroup any group that has only one tab left. The tab stays open. This also applies to groups you made yourself. Needs auto-grouping on and browser support for ungrouping."
   },
-  "settings.zenNote": {
+  "settings_zenNote": {
     "message": "About Zen: Zen is a Firefox-based browser. Its Spaces have no standard API boundary, so Huddler may see tabs from other Spaces. Essentials count as pinned tabs and are skipped by default. Try it on a small set first. Official site: "
   },
-  "settings.normalization": {
+  "settings_normalization": {
     "message": "Group tabs by"
   },
-  "settings.normalizationHint": {
+  "settings_normalizationHint": {
     "message": "How subdomains are treated. Site puts docs.example.com and example.com in the same group; Hostname keeps them apart."
   },
-  "settings.normalizationHostname": {
+  "settings_normalizationHostname": {
     "message": "Hostname"
   },
-  "settings.normalizationRegistrable": {
+  "settings_normalizationRegistrable": {
     "message": "Site"
   },
-  "settings.stripWww": {
+  "settings_stripWww": {
     "message": "Ignore www."
   },
-  "settings.stripWwwHint": {
+  "settings_stripWwwHint": {
     "message": "Treat www.example.com and example.com as the same site."
   },
-  "settings.colorMode": {
+  "settings_colorMode": {
     "message": "Color for new groups"
   },
-  "settings.colorModeHint": {
+  "settings_colorModeHint": {
     "message": "By site: every site keeps one steady color, so it is easy to spot. Same color: every new group uses the one color you pick."
   },
-  "settings.colorHint": {
+  "settings_colorHint": {
     "message": "Only new groups use this color. Existing groups keep their own."
   },
-  "settings.deterministic": {
+  "settings_deterministic": {
     "message": "By site"
   },
-  "settings.fixed": {
+  "settings_fixed": {
     "message": "Same color"
   },
-  "settings.color": {
+  "settings_color": {
     "message": "Color"
   },
-  "settings.colorGrey": {
+  "settings_colorGrey": {
     "message": "Grey"
   },
-  "settings.colorBlue": {
+  "settings_colorBlue": {
     "message": "Blue"
   },
-  "settings.colorRed": {
+  "settings_colorRed": {
     "message": "Red"
   },
-  "settings.colorYellow": {
+  "settings_colorYellow": {
     "message": "Yellow"
   },
-  "settings.colorGreen": {
+  "settings_colorGreen": {
     "message": "Green"
   },
-  "settings.colorPink": {
+  "settings_colorPink": {
     "message": "Pink"
   },
-  "settings.colorPurple": {
+  "settings_colorPurple": {
     "message": "Purple"
   },
-  "settings.colorCyan": {
+  "settings_colorCyan": {
     "message": "Cyan"
   },
-  "settings.colorOrange": {
+  "settings_colorOrange": {
     "message": "Orange"
   },
-  "settings.theme": {
+  "settings_theme": {
     "message": "Theme"
   },
-  "settings.themeHint": {
+  "settings_themeHint": {
     "message": "System follows your computer's dark or light mode automatically. You can also pin Huddler to dark or light."
   },
-  "settings.language": {
+  "settings_language": {
     "message": "Language"
   },
-  "settings.languageHint": {
+  "settings_languageHint": {
     "message": "The language used in Huddler's settings and popup. Auto follows your browser."
   },
-  "settings.system": {
+  "settings_system": {
     "message": "System"
   },
-  "settings.dark": {
+  "settings_dark": {
     "message": "Dark"
   },
-  "settings.light": {
+  "settings_light": {
     "message": "Light"
   },
-  "settings.auto": {
+  "settings_auto": {
     "message": "Auto"
   },
-  "settings.excluded": {
+  "settings_excluded": {
     "message": "Sites that never get grouped"
   },
-  "settings.excludedHint": {
+  "settings_excludedHint": {
     "message": "Add a site here and Huddler will not put it in a group. Type a domain and press Add, for example mail.google.com; *.example.com matches all its subdomains. Groups already made are left alone."
   },
-  "settings.addDomain": {
+  "settings_addDomain": {
     "message": "Add a domain, e.g. mail.google.com"
   },
-  "settings.add": {
+  "settings_add": {
     "message": "Add"
   },
-  "settings.remove": {
+  "settings_remove": {
     "message": "Remove"
   },
-  "settings.none": {
+  "settings_none": {
     "message": "Nothing added yet."
   },
-  "settings.invalidHost": {
+  "settings_invalidHost": {
     "message": "That does not look like a domain. Please check it."
   },
-  "settings.domainGroups": {
+  "settings_domainGroups": {
     "message": "Domain groups"
   },
-  "settings.domainGroupsHint": {
+  "settings_domainGroupsHint": {
     "message": "Put different sites into one named group, for example github.com and *.gitlab.com together as Work. Exact names and *. subdomain patterns are supported. Only new groups use this; tabs already in a group are left where they are."
   },
-  "settings.addDomainGroup": {
+  "settings_addDomainGroup": {
     "message": "Add a group"
   },
-  "settings.editDomainGroup": {
+  "settings_editDomainGroup": {
     "message": "Edit group"
   },
-  "settings.groupName": {
+  "settings_groupName": {
     "message": "Group name"
   },
-  "settings.groupNamePlaceholder": {
+  "settings_groupNamePlaceholder": {
     "message": "e.g. Work"
   },
-  "settings.groupDomains": {
+  "settings_groupDomains": {
     "message": "Sites in this group"
   },
-  "settings.groupDomainsPlaceholder": {
+  "settings_groupDomainsPlaceholder": {
     "message": "github.com, *.gitlab.com"
   },
-  "settings.groupColor": {
+  "settings_groupColor": {
     "message": "Group color"
   },
-  "settings.groupColorAuto": {
+  "settings_groupColorAuto": {
     "message": "Automatic"
   },
-  "settings.addGroup": {
+  "settings_addGroup": {
     "message": "Add group"
   },
-  "settings.saveGroup": {
+  "settings_saveGroup": {
     "message": "Save group"
   },
-  "settings.cancel": {
+  "settings_cancel": {
     "message": "Cancel"
   },
-  "settings.edit": {
+  "settings_edit": {
     "message": "Edit"
   },
-  "settings.groupEmpty": {
+  "settings_groupEmpty": {
     "message": "No domain groups yet. Make one when you want different sites to share a group."
   },
-  "settings.invalidGroupName": {
+  "settings_invalidGroupName": {
     "message": "Give this group a name."
   },
-  "settings.invalidGroupDomains": {
+  "settings_invalidGroupDomains": {
     "message": "Enter at least one valid domain, for example github.com or *.gitlab.com."
   },
-  "settings.duplicateGroupName": {
+  "settings_duplicateGroupName": {
     "message": "Another group already uses that name. Pick a different one."
   },
-  "settings.duplicateDomainWarning": {
+  "settings_duplicateDomainWarning": {
     "message": "That domain is also in \"{name}\". When both groups are on, the first one in the list wins."
   },
-  "settings.groupEnabled": {
+  "settings_groupEnabled": {
     "message": "Enable this group"
   },
-  "settings.moveUp": {
+  "settings_moveUp": {
     "message": "Move up"
   },
-  "settings.moveDown": {
+  "settings_moveDown": {
     "message": "Move down"
   },
-  "settings.version": {
+  "settings_version": {
     "message": "Version"
   },
-  "settings.capabilities": {
+  "settings_capabilities": {
     "message": "What this browser supports"
   },
-  "settings.capGroup": {
+  "settings_capGroup": {
     "message": "Create groups"
   },
-  "settings.capUngroup": {
+  "settings_capUngroup": {
     "message": "Ungroup tabs"
   },
-  "settings.capQuery": {
+  "settings_capQuery": {
     "message": "Read groups"
   },
-  "settings.capUpdate": {
+  "settings_capUpdate": {
     "message": "Update group appearance"
   },
-  "settings.capYes": {
+  "settings_capYes": {
     "message": "Yes"
   },
-  "settings.capNo": {
+  "settings_capNo": {
     "message": "No"
   },
-  "settings.privacy": {
+  "settings_privacy": {
     "message": "Privacy"
   },
-  "settings.privacyHint": {
+  "settings_privacyHint": {
     "message": "No network requests, no analytics, and no permission to read page content. Tab details stay on this device."
   },
-  "settings.aboutBody": {
+  "settings_aboutBody": {
     "message": "Huddler gathers tabs from the same site into the browser's own tab groups, so the tab strip stays tidy. One click, no sidebar, and no tab is ever closed."
   },
-  "settings.project": {
+  "settings_project": {
     "message": "Source and issues"
   },
-  "settings.footerGithub": {
+  "settings_footerGithub": {
     "message": "GitHub"
   },
-  "settings.footerPrivacy": {
+  "settings_footerPrivacy": {
     "message": "No data collection"
   },
-  "settings.footerAuthor": {
+  "settings_footerAuthor": {
     "message": "made by farfaraway"
   },
-  "settings.footer": {
+  "settings_footer": {
     "message": "GPL-3.0-only · made for people with too many tabs"
   },
-  "popup.preview": {
+  "popup_preview": {
     "message": "Preview"
   },
-  "popup.hidePreview": {
+  "popup_hidePreview": {
     "message": "Hide preview"
   },
-  "popup.countsOne": {
+  "popup_countsOne": {
     "message": "{tabs} tabs · {groups} group"
   },
-  "settings.builtinRules": {
+  "settings_builtinRules": {
     "message": "Built-in rule"
   },
-  "settings.builtinRulesHint": {
+  "settings_builtinRulesHint": {
     "message": "Huddler ships one rule that collects browser settings, extensions, downloads and other internal pages into a single group. It is on by default and can be turned off, but cannot be deleted or edited."
   },
-  "settings.builtinBadge": {
+  "settings_builtinBadge": {
     "message": "Built-in"
   },
-  "settings.browserPages": {
+  "settings_browserPages": {
     "message": "Browser pages"
   },
-  "settings.browserPagesExamples": {
+  "settings_browserPagesExamples": {
     "message": "about:addons · about:preferences · chrome://settings · chrome://extensions"
   },
-  "settings.browserPagesExcluded": {
+  "settings_browserPagesExcluded": {
     "message": "Blank, new-tab, welcome, print preview and error pages are left out. Turning it off stops collecting new pages; groups that already exist stay."
   },
-  "settings.browserPagesToggle": {
+  "settings_browserPagesToggle": {
     "message": "Enable browser page grouping"
   },
-  "settings.customRules": {
+  "settings_customRules": {
     "message": "Custom rules"
   },
-  "settings.customRulesHint": {
+  "settings_customRulesHint": {
     "message": "Match tabs by site, URL text, or title keywords and send them into one named group. Every field you fill in must match. Custom rules run before domain groups."
   },
-  "settings.ruleEmpty": {
+  "settings_ruleEmpty": {
     "message": "No custom rules yet. Add one when a site or a title should always land in a specific group."
   },
-  "settings.rulePriority": {
+  "settings_rulePriority": {
     "message": "Priority"
   },
-  "settings.rulePriorityHint": {
+  "settings_rulePriorityHint": {
     "message": "When several rules match, the higher number wins. Use 0 if you do not care."
   },
-  "settings.ruleHosts": {
+  "settings_ruleHosts": {
     "message": "Sites"
   },
-  "settings.ruleUrls": {
+  "settings_ruleUrls": {
     "message": "URL contains"
   },
-  "settings.ruleUrlsPlaceholder": {
+  "settings_ruleUrlsPlaceholder": {
     "message": "/pull/, /issues/"
   },
-  "settings.ruleTitles": {
+  "settings_ruleTitles": {
     "message": "Title contains"
   },
-  "settings.ruleTitlesPlaceholder": {
+  "settings_ruleTitlesPlaceholder": {
     "message": "review, pull request"
   },
-  "settings.ruleMatchHint": {
+  "settings_ruleMatchHint": {
     "message": "A rule applies only when every field you filled in matches. Empty fields are ignored."
   },
-  "settings.addRule": {
+  "settings_addRule": {
     "message": "Add rule"
   },
-  "settings.editRule": {
+  "settings_editRule": {
     "message": "Edit rule"
   },
-  "settings.saveRule": {
+  "settings_saveRule": {
     "message": "Save rule"
   },
-  "settings.ruleEmptyName": {
+  "settings_ruleEmptyName": {
     "message": "Give this rule a name."
   },
-  "settings.ruleEmptyMatch": {
+  "settings_ruleEmptyMatch": {
     "message": "Fill in at least one of sites, URL contains, or title contains."
   },
-  "settings.duplicateRuleName": {
+  "settings_duplicateRuleName": {
     "message": "Another rule already uses that name. Pick a different one."
   },
-  "settings.ruleEnabled": {
+  "settings_ruleEnabled": {
     "message": "Enable this rule"
   },
-  "settings.importRules": {
+  "settings_importRules": {
     "message": "Import"
   },
-  "settings.exportRules": {
+  "settings_exportRules": {
     "message": "Export"
   },
-  "settings.rulesImported": {
+  "settings_rulesImported": {
     "message": "Rules imported."
   },
-  "settings.rulesImportError": {
+  "settings_rulesImportError": {
     "message": "That file is not valid rules JSON."
   }
 }

@@ -33,7 +33,7 @@ function renderPreviewSection(plans) {
     name.textContent = item.title;
     const meta = document.createElement('span');
     meta.className = 'preview-meta';
-    meta.textContent = t(item.create ? 'popup.create' : 'popup.join', { count: item.tabIds.length });
+    meta.textContent = t(item.create ? 'popup_create' : 'popup_join', { count: item.tabIds.length });
     text.append(name, meta);
     li.append(dot, text);
     list.append(li);
@@ -73,21 +73,21 @@ async function initPopup() {
   function setBusy(value) {
     busy = value;
     huddleButton.disabled = value || !(state && state.preview && state.preview.hasWork);
-    huddleButton.textContent = t(value ? 'popup.huddling' : 'popup.huddle');
+    huddleButton.textContent = t(value ? 'popup_huddling' : 'popup_huddle');
   }
 
   function render() {
     if (!state || state.error) {
-      statusTitle.textContent = t('popup.unsupported');
-      statusHint.textContent = t('popup.unsupportedHint');
+      statusTitle.textContent = t('popup_unsupported');
+      statusHint.textContent = t('popup_unsupportedHint');
       huddleButton.disabled = true;
       previewButton.hidden = true;
       return;
     }
 
     if (state.unsupported) {
-      statusTitle.textContent = t('popup.unsupported');
-      statusHint.textContent = t('popup.unsupportedHint');
+      statusTitle.textContent = t('popup_unsupported');
+      statusHint.textContent = t('popup_unsupportedHint');
       huddleButton.disabled = true;
       previewButton.hidden = true;
       return;
@@ -97,23 +97,23 @@ async function initPopup() {
     renderPreviewSection(preview.plans || []);
 
     if (preview.hasWork) {
-      statusTitle.textContent = t('popup.readyTitle', { count: preview.plans.length });
-      statusHint.textContent = t('popup.readyHint');
+      statusTitle.textContent = t('popup_readyTitle', { count: preview.plans.length });
+      statusHint.textContent = t('popup_readyHint');
       previewButton.hidden = false;
     } else if ((state.groupCount || 0) > 0) {
-      statusTitle.textContent = t('popup.doneTitle');
-      statusHint.textContent = t('popup.doneHint');
+      statusTitle.textContent = t('popup_doneTitle');
+      statusHint.textContent = t('popup_doneHint');
       previewButton.hidden = true;
       previewSection.hidden = true;
       previewButton.setAttribute('aria-expanded', 'false');
-      previewButton.textContent = t('popup.preview');
+      previewButton.textContent = t('popup_preview');
     } else {
-      statusTitle.textContent = t('popup.few');
-      statusHint.textContent = t('popup.fewHint');
+      statusTitle.textContent = t('popup_few');
+      statusHint.textContent = t('popup_fewHint');
       previewButton.hidden = true;
     }
 
-    counts.textContent = t((state.groupCount || 0) === 1 ? 'popup.countsOne' : 'popup.counts', { tabs: state.tabCount || 0, groups: state.groupCount || 0 });
+    counts.textContent = t((state.groupCount || 0) === 1 ? 'popup_countsOne' : 'popup_counts', { tabs: state.tabCount || 0, groups: state.groupCount || 0 });
     setBusy(busy);
   }
 
@@ -143,7 +143,7 @@ async function initPopup() {
     siteRow.hidden = false;
     const excluded = matchesExcludedDomain(currentHost, settings.rules.excludedDomains);
     blockToggle.checked = excluded;
-    siteHint.textContent = excluded ? t('popup.siteExcluded') : currentHost;
+    siteHint.textContent = excluded ? t('popup_siteExcluded') : currentHost;
   }
 
   huddleButton.addEventListener('click', async () => {
@@ -151,7 +151,7 @@ async function initPopup() {
     setBusy(true);
     showBanner('');
     const result = await send({ type: 'huddle' });
-    if (result && result.error) showBanner(t('popup.error'));
+    if (result && result.error) showBanner(t('popup_error'));
     if (result && result.settings) settings = result.settings;
     await refresh();
     busy = false;
@@ -162,14 +162,14 @@ async function initPopup() {
     const next = previewSection.hidden;
     previewSection.hidden = !next;
     previewButton.setAttribute('aria-expanded', String(next));
-    previewButton.textContent = t(next ? 'popup.hidePreview' : 'popup.preview');
+    previewButton.textContent = t(next ? 'popup_hidePreview' : 'popup_preview');
   });
 
   blockToggle.addEventListener('change', async () => {
     if (!currentHost) return;
     const result = await send({ type: blockToggle.checked ? 'exclude-host' : 'include-host', host: currentHost });
     if (result && result.settings) settings = result.settings;
-    siteHint.textContent = blockToggle.checked ? t('popup.siteExcluded') : currentHost;
+    siteHint.textContent = blockToggle.checked ? t('popup_siteExcluded') : currentHost;
     await refresh();
   });
 

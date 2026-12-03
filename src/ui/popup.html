@@ -15,12 +15,12 @@
       <span class="brand brand-accent">Huddler</span>
       <span class="version" id="versionBadge"></span>
       <div class="header-actions">
-        <div class="theme-switch" role="radiogroup" data-i18n-aria-label="settings.theme">
-          <button class="theme-btn" type="button" role="radio" aria-checked="false" tabindex="-1" data-theme-value="system" data-icon="monitor" data-i18n-title="settings.system" data-i18n-aria-label="settings.system"></button>
-          <button class="theme-btn" type="button" role="radio" aria-checked="false" tabindex="-1" data-theme-value="light" data-icon="sun" data-i18n-title="settings.light" data-i18n-aria-label="settings.light"></button>
-          <button class="theme-btn" type="button" role="radio" aria-checked="false" tabindex="-1" data-theme-value="dark" data-icon="moon" data-i18n-title="settings.dark" data-i18n-aria-label="settings.dark"></button>
+        <div class="theme-switch" role="radiogroup" data-i18n-aria-label="settings_theme">
+          <button class="theme-btn" type="button" role="radio" aria-checked="false" tabindex="-1" data-theme-value="system" data-icon="monitor" data-i18n-title="settings_system" data-i18n-aria-label="settings_system"></button>
+          <button class="theme-btn" type="button" role="radio" aria-checked="false" tabindex="-1" data-theme-value="light" data-icon="sun" data-i18n-title="settings_light" data-i18n-aria-label="settings_light"></button>
+          <button class="theme-btn" type="button" role="radio" aria-checked="false" tabindex="-1" data-theme-value="dark" data-icon="moon" data-i18n-title="settings_dark" data-i18n-aria-label="settings_dark"></button>
         </div>
-        <button class="icon-btn" id="open-settings" type="button" data-icon="settings" data-i18n-title="popup.settings" data-i18n-aria-label="popup.settings"></button>
+        <button class="icon-btn" id="open-settings" type="button" data-icon="settings" data-i18n-title="popup_settings" data-i18n-aria-label="popup_settings"></button>
       </div>
     </div>
 
@@ -28,7 +28,7 @@
       <section class="section-body">
         <div class="section-title">
           <span class="section-icon" data-icon="layers" aria-hidden="true"></span>
-          <span data-i18n="popup.sectionStatus">Huddle</span>
+          <span data-i18n="popup_sectionStatus">Huddle</span>
         </div>
 
         <div class="status-block">
@@ -37,8 +37,8 @@
         </div>
 
         <div class="popup-actions" id="actions">
-          <button type="button" class="btn btn-primary" id="huddle" data-i18n="popup.huddle">Huddle now</button>
-          <button type="button" class="btn btn-secondary" id="preview-toggle" aria-expanded="false" data-i18n="popup.preview">Preview</button>
+          <button type="button" class="btn btn-primary" id="huddle" data-i18n="popup_huddle">Huddle now</button>
+          <button type="button" class="btn btn-secondary" id="preview-toggle" aria-expanded="false" data-i18n="popup_preview">Preview</button>
         </div>
 
         <div class="banner" id="banner" hidden></div>
@@ -47,26 +47,26 @@
       <section class="section-body" id="preview-section" hidden>
         <div class="section-title">
           <span class="section-icon" data-icon="eye" aria-hidden="true"></span>
-          <span data-i18n="popup.sectionPreview">Preview</span>
+          <span data-i18n="popup_sectionPreview">Preview</span>
         </div>
-        <p class="preview-note" data-i18n="popup.previewNote">Preview only — nothing moves until you huddle.</p>
+        <p class="preview-note" data-i18n="popup_previewNote">Preview only — nothing moves until you huddle.</p>
         <ul class="preview-list" id="preview-list"></ul>
-        <p class="preview-empty" id="preview-empty" hidden data-i18n="popup.previewEmpty">Nothing to preview yet.</p>
+        <p class="preview-empty" id="preview-empty" hidden data-i18n="popup_previewEmpty">Nothing to preview yet.</p>
       </section>
 
       <section class="section-body">
         <div class="section-title">
           <span class="section-icon" data-icon="globe" aria-hidden="true"></span>
-          <span data-i18n="popup.sectionThisSite">This site</span>
+          <span data-i18n="popup_sectionThisSite">This site</span>
         </div>
         <div class="setting-row" id="site-row">
           <span class="setting-label">
-            <span class="label-main" data-i18n="popup.blockSite">Don't group this site</span>
+            <span class="label-main" data-i18n="popup_blockSite">Don't group this site</span>
             <span class="label-hint" id="site-hint"></span>
           </span>
           <span class="setting-control">
             <label class="toggle">
-              <input type="checkbox" id="block-site" data-i18n-aria-label="popup.blockSite" />
+              <input type="checkbox" id="block-site" data-i18n-aria-label="popup_blockSite" />
               <span class="slider"></span>
             </label>
           </span>
