@@ -65,6 +65,13 @@ async function initPopup() {
   let currentHost = '';
   let busy = false;
 
+  function hidePreview() {
+    previewButton.hidden = true;
+    previewSection.hidden = true;
+    previewButton.setAttribute('aria-expanded', 'false');
+    previewButton.textContent = t('popup_preview');
+  }
+
   function showBanner(text) {
     banner.textContent = text;
     banner.hidden = !text;
@@ -94,23 +101,25 @@ async function initPopup() {
     }
 
     const preview = state.preview || { plans: [], hasWork: false, candidateCount: 0, skipped: {} };
-    renderPreviewSection(preview.plans || []);
+    const plans = Array.isArray(preview.plans) ? preview.plans : [];
+    renderPreviewSection(plans);
 
-    if (preview.hasWork) {
-      statusTitle.textContent = t('popup_readyTitle', { count: preview.plans.length });
+    if (preview.hasWork && plans.length > 0) {
+      statusTitle.textContent = t('popup_readyTitle', { count: plans.length });
       statusHint.textContent = t('popup_readyHint');
       previewButton.hidden = false;
+    } else if (preview.autoOnly && preview.autoOnly.tabCount > 0) {
+      statusTitle.textContent = t('popup_autoOnlyTitle', { count: preview.autoOnly.tabCount });
+      statusHint.textContent = t('popup_autoOnlyHint');
+      hidePreview();
     } else if ((state.groupCount || 0) > 0) {
       statusTitle.textContent = t('popup_doneTitle');
       statusHint.textContent = t('popup_doneHint');
-      previewButton.hidden = true;
-      previewSection.hidden = true;
-      previewButton.setAttribute('aria-expanded', 'false');
-      previewButton.textContent = t('popup_preview');
+      hidePreview();
     } else {
       statusTitle.textContent = t('popup_few');
       statusHint.textContent = t('popup_fewHint');
-      previewButton.hidden = true;
+      hidePreview();
     }
 
     counts.textContent = t((state.groupCount || 0) === 1 ? 'popup_countsOne' : 'popup_counts', { tabs: state.tabCount || 0, groups: state.groupCount || 0 });

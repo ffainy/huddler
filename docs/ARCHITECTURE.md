@@ -163,7 +163,7 @@
 
 ### 5.1 planner（纯函数）
 
-    function plan({ windowId, tabs, groups, settings, mode, quarantine }) {
+    function plan({ windowId, tabs, groups, settings, mode, quarantine, freshTabs }) {
       candidates = tabs.filter(t => candidacy(t, settings, quarantine) === null)
       buckets = strategy.buildBuckets(candidates, settings)   // 内部：custom rule → browser pages → domain group → domain
       groupKeys = 每个既有组 → 仅当成员全属同一站点时给出 key（混合组不参与复用）
@@ -185,11 +185,17 @@
         })
         if (reuse) claimed.add(reuse.id)
       }
-      return { plans, skipped, signature, candidateCount }
+      // 自动模式额外：新生 tab 被浏览器自动带进一个异站组时，生成 leave 计划请它出组
+      leaves = mode === 'auto' ? leavesForFreshTabs(...) : []
+      return { plans, leaves, skipped, signature, candidateCount }
     }
 
 候选过滤对所有模式一致（ADR-005）：已在组内的 tab（`groupId !== -1`）一律不是候选——无论自动触发还是手动 Huddle now，
 都不把 tab 从用户已有的组里搬出来。手动与自动的差别是触发时机，以及自动模式是否允许"单例追加"。
+
+唯一的例外是 ADR-005 的“新生 tab 补丁”，只在自动模式生效：浏览器从组内 tab 打开新 tab 时会继承 `groupId`，
+这不是用户意图。controller 记录 15 秒内的新生 tab，planner 只对这些 tab 判断——若同组其余成员同质且属另一站点，
+就把它列入 `leaves`，由 applier 先 `ungroup`；手动拖进组的旧 tab 永远不动。
 
 进入既有组只有两类路径：**同质同站点组**（primary）和**空组标题复用**。非空的混合组一律不并入；想把 tab 换组，是用户自己的操作。
 
@@ -216,7 +222,17 @@
 ### 5.3 applier
 
     async function apply(planSet, api, groupOfTab /* Map<tabId, groupId>，来自 planner 的同一快照 */) {
-      const report = { created: [], joined: [], updated: [], skipped: planSet.skipped, errors: [] };
+      const report = { created: [], joined: [], left: [], updated: [], skipped: planSet.skipped, errors: [] };
+      // 先离组：把浏览器塞进错组的新生 tab 放出来，再做分组决策
+      for (const leave of planSet.leaves || []) {
+        const pending = leave.tabIds.filter(id => groupOfTab.get(id) !== -1);
+        if (!pending.length) continue;
+        try {
+          await api.ungroup(pending);
+          pending.forEach(id => groupOfTab.set(id, -1));
+          report.left.push({ tabIds: pending });
+        } catch (err) { report.errors.push(toError(err, pending)); }
+      }
       for (const plan of planSet.plans) {
         // 只对"不在目标组内"的 tab 发写调用：已在组里的成员不重复 group()
         const pending = plan.tabIds.filter(id => groupOfTab.get(id) !== (plan.targetGroupId ?? -1));
@@ -236,7 +252,7 @@
       return report;
     }
 
-执行顺序：按 `tabIds[0] 的 index` 升序，保证同一输入产生同一调用序列。
+执行顺序：先 leaves 离组，再按 `tabIds[0] 的 index` 升序分组，保证同一输入产生同一调用序列。
 applier 不再查询浏览器：成员归属来自 planner 的同一份快照，避免读后写之间状态漂移。
 若 group() 因目标组已消失而失败，记 error 并跳过；下一次 reconcile 会重新决策（I4 自愈）。
 
@@ -367,12 +383,12 @@ applier 不再查询浏览器：成员归属来自 planner 的同一份快照，
 
 | 事件 | 默认触发 | 说明 |
 | --- | --- | --- |
-| `tabs.onCreated` | ✅ | 新标签页；URL 未落定时按 `pendingUrl` 判断 |
+| `tabs.onCreated` | ✅ | 新标签页；记录 15 秒新鲜期（用于离组判断），URL 未落定时按 `pendingUrl` 判断 |
 | `tabs.onUpdated` | ✅ | **仅 `changeInfo.url`**：避免标题/status 多次更新造成多次整理 |
 | `tabs.onMoved` | ✅ | 用户拖拽顺序；自身 apply 也会触发，由签名快路径吸收 |
 | `tabs.onAttached` / `onDetached` | ✅ | 跨窗口移动；两个窗口各排一次 |
 | `tabs.onActivated` | ❌ | 默认关；开启后切换标签页也会整理 |
-| `tabs.onRemoved` | 仅当单例解散开启 | 关闭 tab 后触发 reconcile；只解散单成员组，不移动其他 tab |
+| `tabs.onRemoved` | 仅当单例解散开启 | 清理该 tab 的新鲜期记录；触发 reconcile 时只解散单成员组，不移动其他 tab |
 | `windows.onFocusChanged` | 仅 `scope=window` | 切回某个窗口时补整理；`WINDOW_ID_NONE` (-1) 忽略 |
 | `windows.onRemoved` | 仅清理 | 清理该窗口的 timer 与签名 |
 | `storage.onChanged` | ✅ | 设置热更新；清空签名；自动刚开启时整理当前窗口 |
@@ -499,9 +515,9 @@ Chrome 覆盖：`minimum_chrome_version: "116"`，`background.service_worker: "b
 
 每个 apply 测试结束后统一跑不变式：
 
-    I1  tab id 集合前后一致（无关闭）
+    I1  tab id 集合前后一致（无关闭）；ungroup 只允许用于 leave 计划里的 tab
     I2  用户改过标题/颜色的组保持一致
-    I3  计划外 tab 的 index/组不变（除相邻性搬动）
+    I3  计划外 tab 的 index/组不变（除相邻性搬动；leave 计划内的 tab 视作已计划）
     I4  再跑一次 reconcile：零写调用
     I5  ungroup 后可恢复
 
@@ -530,6 +546,10 @@ Firefox 142 已实测 module 型 background 正常（2026-12-03），无需打�
 **ADR-005 任何模式都不"搬动"已分组的 tab。**
 用户把一个 tab 拖进某个组，就是明确意图。自动整理与手动 Huddle now 都只处理 `groupId === -1` 的候选，
 只做"把散着的 tab 抱进同名组/新组"。避免"我的整理被机器覆盖"的失控感；代价是拖错组的 tab 要用户自己拖回，引擎不代劳。
+
+例外（2026-12 补）：浏览器从组内 tab 打开的新 tab 会静默继承 `groupId`，这不是用户意图。自动模式对 15 秒内的新生 tab
+做一次判断：若同组其余成员属另一站点，就把这个新生 tab 请出组（`leaves` → `ungroup`）。这只处理“刚出生就被塞进错组”的
+情况，手动拖进组的 tab 仍按原规则不动。
 
 **ADR-006 registrable domain 用内置后缀表，不引入 PSL。**
 PSL 约 230KB，且需要更新机制；Huddler 的目标用户绝大多数访问常见站点。接口隔离在 `registrableDomain()`，未来可无痛替换为 PSL 子集或运行时下载（后者违反"不联网"，需谨慎）。

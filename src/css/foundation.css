@@ -21,6 +21,9 @@
    7. Hardcoded colors are acceptable only for one-off decorative details with
       no reuse value, no theme significance, and no semantic role. */
 
+/* The hidden attribute must beat component display rules (.btn is inline-flex). */
+[hidden] { display: none !important; }
+
 /* ── 1. Shadow DOM reset ─────────────────────────────────────────────────── */
 /* Must come first — resets inherited page styles before we define our own.   */
 :host {

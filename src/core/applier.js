@@ -3,7 +3,28 @@
  * the same code runs in the extension and in tests.
  */
 export async function apply(planSet, api, groupOfTab) {
-  const report = { created: [], joined: [], errors: [] };
+  const report = { created: [], joined: [], left: [], errors: [] };
+
+  // Leave plans run first: a tab the browser dropped into the wrong group
+  // should be loose before any grouping decision looks at the window again.
+  for (const leave of planSet.leaves || []) {
+    const pending = leave.tabIds.filter((id) => {
+      const current = groupOfTab.has(id) ? groupOfTab.get(id) : -1;
+      return current !== -1;
+    });
+    if (pending.length === 0) continue;
+    try {
+      await api.tabs.ungroup(pending);
+      for (const id of pending) groupOfTab.set(id, -1);
+      report.left.push({ tabIds: pending });
+    } catch (error) {
+      report.errors.push({
+        key: leave.key,
+        tabIds: pending,
+        message: error && error.message ? error.message : String(error),
+      });
+    }
+  }
 
   for (const plan of planSet.plans) {
     const pending = plan.tabIds.filter((id) => {

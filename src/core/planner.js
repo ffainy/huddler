@@ -37,6 +37,37 @@ function groupKeyMap(strategy, tabs, membersByGroup, settings) {
   return keys;
 }
 
+/**
+ * A tab the browser dropped into a group a moment ago (for example a link
+ * opened from a grouped tab) is not a user decision. If every other member of
+ * that group belongs to one site and the new tab belongs to another, plan to
+ * ungroup it. Only fresh tabs are considered, so tabs the user dragged into a
+ * group by hand are never moved.
+ */
+function leavesForFreshTabs(strategy, tabs, membersByGroup, settings, freshTabs) {
+  const leaves = [];
+  if (!freshTabs || freshTabs.size === 0) return leaves;
+  const byKey = new Map();
+  for (const tab of tabs) {
+    if (!freshTabs.has(tab.id)) continue;
+    if (typeof tab.groupId !== 'number' || tab.groupId === -1) continue;
+    const memberIds = membersByGroup.get(tab.groupId);
+    if (!memberIds || memberIds.size < 2) continue;
+    // Never pull a pinned/hidden/excluded/internal tab out of a group.
+    if (candidacy({ ...tab, groupId: -1 }, settings, null, 'auto')) continue;
+    const others = tabs.filter((entry) => entry.id !== tab.id && memberIds.has(entry.id));
+    const otherBuckets = strategy.buildBuckets(others, settings);
+    if (otherBuckets.length !== 1) continue;
+    const ownBuckets = strategy.buildBuckets([tab], settings);
+    if (ownBuckets.length !== 1) continue;
+    if (ownBuckets[0].key === otherBuckets[0].key) continue;
+    const key = tab.groupId + ':' + ownBuckets[0].key;
+    if (!byKey.has(key)) byKey.set(key, { key: 'leave:' + key, tabIds: [], targetGroupId: -1, create: false });
+    byKey.get(key).tabIds.push(tab.id);
+  }
+  return [...byKey.values()];
+}
+
 function pickGroupByKey(key, groups, groupKeys, claimed) {
   for (const group of groups) {
     if (claimed.has(group.id)) continue;
@@ -77,9 +108,9 @@ function pickGroupToReuse(bucket, groups, membersByGroup, claimed) {
 
 /**
  * Build a plan for one window. Pure: no browser APIs touched.
- * @returns {{windowId:number, plans:Array, skipped:Record<string,number>, signature:string, candidateCount:number}}
+ * @returns {{windowId:number, plans:Array, leaves:Array, skipped:Record<string,number>, signature:string, candidateCount:number}}
  */
-export function plan({ windowId, tabs, groups, settings, mode = 'manual', quarantine = new Set() }) {
+export function plan({ windowId, tabs, groups, settings, mode = 'manual', quarantine = new Set(), freshTabs = null }) {
   const skipped = {};
   const candidates = [];
   for (const tab of tabs) {
@@ -97,6 +128,9 @@ export function plan({ windowId, tabs, groups, settings, mode = 'manual', quaran
   }
 
   const strategy = getStrategy(settings.grouping.strategyId);
+  const leaves = mode === 'auto'
+    ? leavesForFreshTabs(strategy, tabs, membersByGroup, settings, freshTabs)
+    : [];
   const buckets = strategy.buildBuckets(candidates, settings);
   const groupKeys = groupKeyMap(strategy, tabs, membersByGroup, settings);
   const claimed = new Set();
@@ -124,23 +158,36 @@ export function plan({ windowId, tabs, groups, settings, mode = 'manual', quaran
 
   const signature = plans
     .map((p) => [p.key, p.targetGroupId, p.tabIds.join('.')].join(':'))
+    .concat(leaves.map((p) => [p.key, p.targetGroupId, p.tabIds.join('.')].join(':')))
     .sort()
     .join('|');
 
-  return { windowId, plans, skipped, signature, candidateCount: candidates.length };
+  return { windowId, plans, leaves, skipped, signature, candidateCount: candidates.length };
 }
 
 /** Human/message-friendly view of a plan set. */
 export function summarize(planSet) {
   const creates = [];
   const joins = [];
+  const plans = [];
   for (const p of planSet.plans) {
     if (p.create) creates.push({ title: p.title, color: p.color, count: p.tabIds.length });
     else joins.push({ title: p.title, groupId: p.targetGroupId, count: p.tabIds.length });
+    // The popup renders these; the aggregates above stay for messages/tests.
+    plans.push({
+      key: p.key,
+      title: p.title,
+      color: p.color,
+      create: p.create,
+      targetGroupId: p.targetGroupId,
+      tabIds: p.tabIds.slice(),
+    });
   }
   return {
+    plans,
     creates,
     joins,
+    leaves: (planSet.leaves || []).length,
     skipped: planSet.skipped,
     candidateCount: planSet.candidateCount,
     hasWork: creates.length > 0 || joins.length > 0,

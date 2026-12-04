@@ -56,6 +56,12 @@
   "popup_noWork": {
     "message": "Nothing to group yet."
   },
+  "popup_autoOnlyTitle": {
+    "message": "{count} tabs could join existing groups automatically"
+  },
+  "popup_autoOnlyHint": {
+    "message": "Turn on auto-grouping and they will settle themselves. Huddle now will not move them."
+  },
   "popup_create": {
     "message": "New group · {count}"
   },

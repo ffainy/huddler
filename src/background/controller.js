@@ -6,6 +6,9 @@ import { plan, summarize } from '../core/planner.js';
 import { log, warn } from '../util/log.js';
 
 const SETTINGS_KEY = 'settings';
+// A tab created this recently is still "the browser's new tab", not a tab the
+// user deliberately dragged into a group.
+const FRESH_TAB_MS = 15000;
 
 async function snapshot(api, windowId) {
   const tabs = await api.tabs.query({ windowId });
@@ -17,6 +20,7 @@ export function createController(api) {
   let settings = normalizeSettings(null);
   const lastSignature = new Map();
   const timers = new Map();
+  const freshTabs = new Map();
   let applying = false;
 
   function resolveUiLanguage() {
@@ -102,6 +106,10 @@ export function createController(api) {
       return null;
     }
     applying = true;
+    const now = Date.now();
+    for (const [id, at] of freshTabs) {
+      if (now - at > FRESH_TAB_MS) freshTabs.delete(id);
+    }
     try {
       const result = await reconcile({
         windowId,
@@ -109,6 +117,7 @@ export function createController(api) {
         settings,
         lastSignature: lastSignature.get(windowId) || '',
         mode,
+        freshTabs: mode === 'auto' ? freshTabs : null,
       });
       if (result.report && result.report.errors.length) {
         lastSignature.delete(windowId);
@@ -147,6 +156,7 @@ export function createController(api) {
 
   function register() {
     api.tabs.onCreated.addListener(whenReady((tab) => {
+      if (tab && typeof tab.id === 'number') freshTabs.set(tab.id, Date.now());
       if (!settings.general.triggers.created) return;
       onTabChanged(tab);
     }));
@@ -171,6 +181,7 @@ export function createController(api) {
       maybeSchedule(info && info.oldWindowId, 'auto');
     }));
     api.tabs.onRemoved.addListener(whenReady((tabId, info) => {
+      freshTabs.delete(tabId);
       if (!shouldAutoRun() || !settings.general.dissolveSingletons) return;
       if (info && info.isWindowClosing) return;
       maybeSchedule(info && info.windowId, 'auto');
@@ -231,8 +242,23 @@ export function createController(api) {
   async function readState(windowId) {
     const { tabs, groups } = await snapshot(api, windowId);
     const mode = settings.general.autoGroup ? 'auto' : 'manual';
-    const planned = plan({ windowId, tabs, groups, settings, mode });
+    const planned = plan({ windowId, tabs, groups, settings, mode, freshTabs: mode === 'auto' ? freshTabs : null });
     const preview = summarize(planned);
+    if (!settings.general.autoGroup) {
+      // Manual mode does not add a lone tab to an existing same-site group
+      // (ADR-005 keeps Huddle now on pairs). Tell the user that auto mode
+      // would, so an empty preview is not mistaken for "nothing to do".
+      const auto = plan({ windowId, tabs, groups, settings, mode: 'auto', freshTabs });
+      const signatureOf = (p) => p.key + ':' + p.tabIds.join('.');
+      const manualKeys = new Set(planned.plans.map(signatureOf));
+      const autoOnly = auto.plans.filter((p) => !manualKeys.has(signatureOf(p)));
+      preview.autoOnly = {
+        count: autoOnly.length,
+        tabCount: autoOnly.reduce((total, p) => total + p.tabIds.length, 0),
+      };
+    } else {
+      preview.autoOnly = { count: 0, tabCount: 0 };
+    }
     const ungrouped = tabs.filter((t) => typeof t.groupId !== 'number' || t.groupId === -1).length;
     return {
       windowId,

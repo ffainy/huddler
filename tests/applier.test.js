@@ -81,4 +81,36 @@ describe('apply', () => {
     expect(report.errors).toHaveLength(1);
     expect(report.errors[0].message).toContain('exploded');
   });
+
+  it('ungroups an off-site fresh tab before grouping anything', async () => {
+    const fake = createFakeBrowser({
+      tabs: [
+        tab(1, 'https://github.com/a', { groupId: 7 }),
+        tab(2, 'https://github.com/b', { groupId: 7 }),
+        tab(3, 'https://example.com/x', { groupId: 7 }),
+      ],
+      groups: [{ id: 7, windowId: 1, title: 'github.com', color: 'blue', collapsed: false }],
+    });
+    const settings = normalizeSettings({});
+    const groups = fake.groups.map((g) => ({ ...g }));
+    const groupOfTab = new Map(fake.tabs.map((t) => [t.id, t.groupId]));
+    const result = plan({
+      windowId: 1,
+      tabs: fake.tabs,
+      groups,
+      settings,
+      mode: 'auto',
+      freshTabs: new Set([3]),
+    });
+    expect(result.leaves).toHaveLength(1);
+
+    const before = snapshot(fake);
+    const report = await apply(result, fake.api, groupOfTab);
+    assertInvariants(before, fake, result, fake.calls, report);
+
+    expect(report.errors).toEqual([]);
+    expect(report.left).toHaveLength(1);
+    expect(fake.tabs.find((t) => t.id === 3).groupId).toBe(-1);
+    expect(fake.calls.filter((c) => c.fn === 'ungroup')).toHaveLength(1);
+  });
 });
