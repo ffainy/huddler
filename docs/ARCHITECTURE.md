@@ -207,7 +207,7 @@
       存在未占用组，其成员推断出的 key 与 bucket.key 完全相同 → 复用它。前提是“同质组”：组内所有可识别成员都属同一站点，才写入 groupKeys。
       → 组被用户改过名也成立：识别靠成员，不靠标题。
       → 自动模式下，哪怕 bucket 只有 1 个 tab，也允许并进这个组（单例追加）。
-      → 手动模式仍受 minGroupSize 约束。
+      → 手动模式仍受 minGroupSize 约束；例外：单例浏览器内部页（about:config 等）可并入既有浏览器页面组，因为组已存在、规则也把它变成了候选。
 
     pickGroupToReuse(bucket, groups, membersByGroup, claimed):
       1. 成员优先：bucket.tabIds 与组内成员重叠最多者（当前恒为 0，候选中没有已分组 tab）。

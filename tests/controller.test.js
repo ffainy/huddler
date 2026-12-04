@@ -405,6 +405,25 @@ describe('controller fresh tabs', () => {
   });
 });
 
+describe('controller manual huddle', () => {
+  it('joins a lone internal page to the existing browser pages group', async () => {
+    const { fake, controller } = await boot({
+      tabs: [
+        tab(1, 'about:addons', { groupId: 7 }),
+        tab(2, 'about:config'),
+      ],
+      groups: [{ id: 7, windowId: 1, title: '浏览器页面', color: 'blue' }],
+    });
+    await controller.handleMessage({ type: 'huddle', windowId: 1 });
+
+    const grouped = fake.calls.filter((call) => call.fn === 'group');
+    expect(grouped).toHaveLength(1);
+    expect(grouped[0].options.tabIds).toEqual([2]);
+    expect(grouped[0].options.groupId).toBe(7);
+    expect(fake.tabs.find((t) => t.id === 2).groupId).toBe(7);
+  });
+});
+
 describe('controller popup preview', () => {
   it('hands the popup real plans instead of a bare has-work flag', async () => {
     const { controller } = await boot({

@@ -1,5 +1,5 @@
 import { hostnameFromUrl, matchesExcludedDomain, matchesExcludedPrefix, stripWww } from '../util/domain.js';
-import { browserInternalPageKind } from '../util/internal.js';
+import { BROWSER_PAGES_KEY, browserInternalPageKind } from '../util/internal.js';
 import { getStrategy } from '../strategies/registry.js';
 
 /** Why a tab is not a candidate, or null when it is. */
@@ -139,7 +139,12 @@ export function plan({ windowId, tabs, groups, settings, mode = 'manual', quaran
   for (const bucket of buckets) {
     const sameSiteGroup = pickGroupByKey(bucket.key, groups, groupKeys, claimed);
     const tooFew = bucket.tabIds.length < settings.general.minGroupSize;
-    if (tooFew && !(mode === 'auto' && sameSiteGroup)) {
+    // A single browser-internal page (about:config and friends) may join an
+    // existing browser-pages group in manual mode too: the group is the user's
+    // own, and the built-in rule is what makes that page a candidate at all.
+    const isBrowserPages = bucket.key === BROWSER_PAGES_KEY;
+    const canJoinSingleton = Boolean(sameSiteGroup) && (mode === 'auto' || (mode === 'manual' && isBrowserPages));
+    if (tooFew && !canJoinSingleton) {
       skipped['too-few'] = (skipped['too-few'] || 0) + bucket.tabIds.length;
       continue;
     }

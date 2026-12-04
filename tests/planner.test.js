@@ -388,6 +388,31 @@ describe('plan', () => {
     expect(result.plans[0].tabIds).toEqual([2]);
   });
 
+  it('joins a lone internal page to the browser pages group in manual mode', () => {
+    const tabs = [
+      tab(1, 'about:addons', { groupId: 7 }),
+      tab(2, 'about:config'),
+    ];
+    const groups = [{ id: 7, title: '浏览器页面', color: 'blue' }];
+    const result = plan({
+      windowId: 1,
+      tabs,
+      groups,
+      settings: settings({ meta: { uiLanguage: 'zh-CN' } }),
+    });
+    expect(result.plans).toHaveLength(1);
+    expect(result.plans[0].key).toBe('builtin:browser-pages');
+    expect(result.plans[0].targetGroupId).toBe(7);
+    expect(result.plans[0].tabIds).toEqual([2]);
+  });
+
+  it('does not create a lone internal page group in manual mode', () => {
+    const tabs = [tab(1, 'about:config')];
+    const result = plan({ windowId: 1, tabs, groups: [], settings: settings() });
+    expect(result.plans).toHaveLength(0);
+    expect(result.skipped['too-few']).toBe(1);
+  });
+
   it('lets a custom rule override the built-in browser pages group', () => {
     const tabs = [tab(1, 'about:addons'), tab(2, 'about:preferences')];
     const result = plan({

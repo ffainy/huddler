@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - core: in auto mode, take a just-opened off-site tab back out of the group the browser dropped it into
 - background: recheck a fresh tab once after the browser attaches it to its opener's group
 - settings: save through the background message so an MV3 event page wakes and schedules an auto run
+- core: let a manual Huddle join a lone internal page to the existing browser-pages group
 
 ## [0.3.1] - 2026-12-03
 
