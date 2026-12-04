@@ -1,5 +1,5 @@
 import { hostnameFromUrl, matchesExcludedDomain, matchesExcludedPrefix, stripWww } from '../util/domain.js';
-import { browserInternalPageKind } from '../util/internal.js';
+import { BROWSER_PAGES_KEY, browserInternalPageKind } from '../util/internal.js';
 import { getStrategy } from '../strategies/registry.js';
 
 /** Why a tab is not a candidate, or null when it is. */
@@ -35,6 +35,37 @@ function groupKeyMap(strategy, tabs, membersByGroup, settings) {
     if (buckets.length === 1) keys.set(groupId, buckets[0].key);
   }
   return keys;
+}
+
+/**
+ * A tab the browser dropped into a group a moment ago (for example a link
+ * opened from a grouped tab) is not a user decision. If every other member of
+ * that group belongs to one site and the new tab belongs to another, plan to
+ * ungroup it. Only fresh tabs are considered, so tabs the user dragged into a
+ * group by hand are never moved.
+ */
+function leavesForFreshTabs(strategy, tabs, membersByGroup, settings, freshTabs) {
+  const leaves = [];
+  if (!freshTabs || freshTabs.size === 0) return leaves;
+  const byKey = new Map();
+  for (const tab of tabs) {
+    if (!freshTabs.has(tab.id)) continue;
+    if (typeof tab.groupId !== 'number' || tab.groupId === -1) continue;
+    const memberIds = membersByGroup.get(tab.groupId);
+    if (!memberIds || memberIds.size < 2) continue;
+    // Never pull a pinned/hidden/excluded/internal tab out of a group.
+    if (candidacy({ ...tab, groupId: -1 }, settings, null, 'auto')) continue;
+    const others = tabs.filter((entry) => entry.id !== tab.id && memberIds.has(entry.id));
+    const otherBuckets = strategy.buildBuckets(others, settings);
+    if (otherBuckets.length !== 1) continue;
+    const ownBuckets = strategy.buildBuckets([tab], settings);
+    if (ownBuckets.length !== 1) continue;
+    if (ownBuckets[0].key === otherBuckets[0].key) continue;
+    const key = tab.groupId + ':' + ownBuckets[0].key;
+    if (!byKey.has(key)) byKey.set(key, { key: 'leave:' + key, tabIds: [], targetGroupId: -1, create: false });
+    byKey.get(key).tabIds.push(tab.id);
+  }
+  return [...byKey.values()];
 }
 
 function pickGroupByKey(key, groups, groupKeys, claimed) {
@@ -77,9 +108,9 @@ function pickGroupToReuse(bucket, groups, membersByGroup, claimed) {
 
 /**
  * Build a plan for one window. Pure: no browser APIs touched.
- * @returns {{windowId:number, plans:Array, skipped:Record<string,number>, signature:string, candidateCount:number}}
+ * @returns {{windowId:number, plans:Array, leaves:Array, skipped:Record<string,number>, signature:string, candidateCount:number}}
  */
-export function plan({ windowId, tabs, groups, settings, mode = 'manual', quarantine = new Set() }) {
+export function plan({ windowId, tabs, groups, settings, mode = 'manual', quarantine = new Set(), freshTabs = null }) {
   const skipped = {};
   const candidates = [];
   for (const tab of tabs) {
@@ -97,6 +128,9 @@ export function plan({ windowId, tabs, groups, settings, mode = 'manual', quaran
   }
 
   const strategy = getStrategy(settings.grouping.strategyId);
+  const leaves = mode === 'auto'
+    ? leavesForFreshTabs(strategy, tabs, membersByGroup, settings, freshTabs)
+    : [];
   const buckets = strategy.buildBuckets(candidates, settings);
   const groupKeys = groupKeyMap(strategy, tabs, membersByGroup, settings);
   const claimed = new Set();
@@ -105,7 +139,12 @@ export function plan({ windowId, tabs, groups, settings, mode = 'manual', quaran
   for (const bucket of buckets) {
     const sameSiteGroup = pickGroupByKey(bucket.key, groups, groupKeys, claimed);
     const tooFew = bucket.tabIds.length < settings.general.minGroupSize;
-    if (tooFew && !(mode === 'auto' && sameSiteGroup)) {
+    // A single browser-internal page (about:config and friends) may join an
+    // existing browser-pages group in manual mode too: the group is the user's
+    // own, and the built-in rule is what makes that page a candidate at all.
+    const isBrowserPages = bucket.key === BROWSER_PAGES_KEY;
+    const canJoinSingleton = Boolean(sameSiteGroup) && (mode === 'auto' || (mode === 'manual' && isBrowserPages));
+    if (tooFew && !canJoinSingleton) {
       skipped['too-few'] = (skipped['too-few'] || 0) + bucket.tabIds.length;
       continue;
     }
@@ -124,23 +163,36 @@ export function plan({ windowId, tabs, groups, settings, mode = 'manual', quaran
 
   const signature = plans
     .map((p) => [p.key, p.targetGroupId, p.tabIds.join('.')].join(':'))
+    .concat(leaves.map((p) => [p.key, p.targetGroupId, p.tabIds.join('.')].join(':')))
     .sort()
     .join('|');
 
-  return { windowId, plans, skipped, signature, candidateCount: candidates.length };
+  return { windowId, plans, leaves, skipped, signature, candidateCount: candidates.length };
 }
 
 /** Human/message-friendly view of a plan set. */
 export function summarize(planSet) {
   const creates = [];
   const joins = [];
+  const plans = [];
   for (const p of planSet.plans) {
     if (p.create) creates.push({ title: p.title, color: p.color, count: p.tabIds.length });
     else joins.push({ title: p.title, groupId: p.targetGroupId, count: p.tabIds.length });
+    // The popup renders these; the aggregates above stay for messages/tests.
+    plans.push({
+      key: p.key,
+      title: p.title,
+      color: p.color,
+      create: p.create,
+      targetGroupId: p.targetGroupId,
+      tabIds: p.tabIds.slice(),
+    });
   }
   return {
+    plans,
     creates,
     joins,
+    leaves: (planSet.leaves || []).length,
     skipped: planSet.skipped,
     candidateCount: planSet.candidateCount,
     hasWork: creates.length > 0 || joins.length > 0,

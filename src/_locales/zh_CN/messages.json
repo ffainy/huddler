@@ -56,6 +56,12 @@
   "popup_noWork": {
     "message": "暂时没有可整理的标签页。"
   },
+  "popup_autoOnlyTitle": {
+    "message": "有 {count} 个标签页可以自动并进已有分组"
+  },
+  "popup_autoOnlyHint": {
+    "message": "开启自动合并后，这类标签页会自己归位；现在点抱团不会动它们。"
+  },
   "popup_create": {
     "message": "新建 · {count}"
   },

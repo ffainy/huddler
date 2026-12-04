@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { plan } from '../src/core/planner.js';
+import { plan, summarize } from '../src/core/planner.js';
 import { normalizeSettings } from '../src/core/settings.js';
 import { tab } from './helpers/fake-browser.js';
 
@@ -388,6 +388,31 @@ describe('plan', () => {
     expect(result.plans[0].tabIds).toEqual([2]);
   });
 
+  it('joins a lone internal page to the browser pages group in manual mode', () => {
+    const tabs = [
+      tab(1, 'about:addons', { groupId: 7 }),
+      tab(2, 'about:config'),
+    ];
+    const groups = [{ id: 7, title: '浏览器页面', color: 'blue' }];
+    const result = plan({
+      windowId: 1,
+      tabs,
+      groups,
+      settings: settings({ meta: { uiLanguage: 'zh-CN' } }),
+    });
+    expect(result.plans).toHaveLength(1);
+    expect(result.plans[0].key).toBe('builtin:browser-pages');
+    expect(result.plans[0].targetGroupId).toBe(7);
+    expect(result.plans[0].tabIds).toEqual([2]);
+  });
+
+  it('does not create a lone internal page group in manual mode', () => {
+    const tabs = [tab(1, 'about:config')];
+    const result = plan({ windowId: 1, tabs, groups: [], settings: settings() });
+    expect(result.plans).toHaveLength(0);
+    expect(result.skipped['too-few']).toBe(1);
+  });
+
   it('lets a custom rule override the built-in browser pages group', () => {
     const tabs = [tab(1, 'about:addons'), tab(2, 'about:preferences')];
     const result = plan({
@@ -403,5 +428,96 @@ describe('plan', () => {
     expect(result.plans[0].key).toBe('rule:r1');
     expect(result.plans[0].title).toBe('Browser tools');
     expect(result.plans[0].tabIds).toEqual([1, 2]);
+  });
+
+  it('exposes plans in the popup summary', () => {
+    const tabs = [tab(1, 'https://github.com/a'), tab(2, 'https://github.com/b')];
+    const result = plan({ windowId: 1, tabs, groups: [], settings: settings() });
+    const preview = summarize(result);
+    expect(preview.hasWork).toBe(true);
+    expect(preview.plans).toHaveLength(1);
+    expect(preview.plans[0].tabIds).toEqual([1, 2]);
+    expect(preview.leaves).toBe(0);
+  });
+
+  describe('fresh tabs dragged into a group by the browser', () => {
+    const groups = [{ id: 7, title: 'github.com', color: 'blue' }];
+    const baseTabs = [
+      tab(1, 'https://github.com/a', { groupId: 7 }),
+      tab(2, 'https://github.com/b', { groupId: 7 }),
+      tab(3, 'https://example.com/x', { groupId: 7 }),
+    ];
+
+    it('asks an off-site fresh tab to leave in auto mode', () => {
+      const result = plan({
+        windowId: 1,
+        tabs: baseTabs,
+        groups,
+        settings: settings(),
+        mode: 'auto',
+        freshTabs: new Set([3]),
+      });
+      expect(result.plans).toHaveLength(0);
+      expect(result.leaves).toHaveLength(1);
+      expect(result.leaves[0].key).toBe('leave:7:example.com');
+      expect(result.leaves[0].tabIds).toEqual([3]);
+      expect(result.signature).toContain('leave:7:example.com');
+    });
+
+    it('never moves a tab the user put there themselves', () => {
+      const result = plan({
+        windowId: 1,
+        tabs: baseTabs,
+        groups,
+        settings: settings(),
+        mode: 'auto',
+      });
+      expect(result.leaves).toHaveLength(0);
+    });
+
+    it('does not leave a fresh tab in an already mixed group', () => {
+      const tabs = [
+        tab(1, 'https://github.com/a', { groupId: 7 }),
+        tab(2, 'https://example.com/b', { groupId: 7 }),
+        tab(3, 'https://gitlab.com/c', { groupId: 7 }),
+      ];
+      const result = plan({
+        windowId: 1,
+        tabs,
+        groups: [{ id: 7, title: 'Mixed', color: 'red' }],
+        settings: settings(),
+        mode: 'auto',
+        freshTabs: new Set([3]),
+      });
+      expect(result.leaves).toHaveLength(0);
+    });
+
+    it('keeps a fresh tab that matches the group site', () => {
+      const tabs = [
+        tab(1, 'https://github.com/a', { groupId: 7 }),
+        tab(2, 'https://github.com/b', { groupId: 7 }),
+        tab(3, 'https://github.com/c', { groupId: 7 }),
+      ];
+      const result = plan({
+        windowId: 1,
+        tabs,
+        groups,
+        settings: settings(),
+        mode: 'auto',
+        freshTabs: new Set([3]),
+      });
+      expect(result.leaves).toHaveLength(0);
+    });
+
+    it('never leaves anything in manual mode', () => {
+      const result = plan({
+        windowId: 1,
+        tabs: baseTabs,
+        groups,
+        settings: settings(),
+        freshTabs: new Set([3]),
+      });
+      expect(result.leaves).toHaveLength(0);
+    });
   });
 });
