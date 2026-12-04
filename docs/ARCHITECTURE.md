@@ -377,11 +377,13 @@ applier 不再查询浏览器：成员归属来自 planner 的同一份快照，
 | `windows.onRemoved` | 仅清理 | 清理该窗口的 timer 与签名 |
 | `storage.onChanged` | ✅ | 设置热更新；清空签名；自动刚开启时整理当前窗口 |
 | `tabGroups.onUpdated` | — | 不订阅；用户改名/改色不需要回写（I2） |
-| `runtime.onInstalled` / `onStartup` | 初始化 | 不订阅；SW 启动时 load + register，**不**自动整理（安静启动） |
+| `runtime.onInstalled` / `onStartup` | 初始化 | 不订阅；启动时同步 register、异步 load（就绪前监听器排队），**不**自动整理（安静启动） |
 
 MV3 生命周期约定：
 
 - 所有 `addListener` 在模块顶层同步注册（SW 冷启动时监听器才生效）。
+- `main.js` 先 `controller.register()`，再启动 `controller.ready()` 的加载；监听器回调与消息处理都等这次加载完成后再读 `settings`（`whenReady`/`ensureReady`）。
+- `storage.onChanged` 用 `changes.settings.oldValue` 判断“刚开启 auto/dissolve/browserPages”，避免冷启动时 `load` 已读到新值而漏掉一次整理。
 - 不依赖模块级缓存保存"当前窗口状态"；需要时从 `storage.session` 或重新查询获得。
 - 进程被杀死后，`lastApplied` 丢失无害：下一次事件重新计算，若已 satisfied 则零写调用。
 
@@ -555,7 +557,7 @@ PSL 约 230KB，且需要更新机制；Huddler 的目标用户绝大多数访�
 | 6 | `tabs.group` 在后台无焦点窗口的行为 | 多窗口 scope=all | 待实测 |
 | 7 | 隐身窗口是否支持组 | 是否彻底跳过 | 待实测 |
 | 8 | 组数量/成员数量上限 | 大窗口降级策略 | 待实测 |
-| 9 | SW 冷启动后顶层 listener 的触发时序 | 防抖与初始化 | 待实测 |
+| 9 | SW 冷启动后顶层 listener 的触发时序 | 防抖与初始化 | 已实测（2026-12-05，Zen/Firefox 142）：事件页冷启动时只有同步注册的监听器能接住唤醒事件，异步注册会丢事件；已改为同步 register + ready 门控 |
 | 10 | Chrome `tabGroups.onMoved` 与 `tabs.onMoved` 的触发顺序 | 抑制窗口 | 待实测 |
 | 11 | module 型 background 在 Firefox 142 的实际行为 | 是否需要给 Firefox 单独加打包 | 已实测（2026-12-03）：加载、事件、分组正常，无需打包 |
 | 12 | 真人加载两家的 dist：popup/设置页首屏、图标、i18n | v0.1 可用性 | 已实测（2026-12-03）：Chrome 与 Firefox 加载通过，整理按钮生效 |

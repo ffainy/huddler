@@ -16,8 +16,8 @@ function build(settings, tabs, groups = [], uiLanguage = '') {
 
 async function boot(options) {
   const { fake, controller } = build(options.settings, options.tabs, options.groups, options.uiLanguage);
-  await controller.load();
   controller.register();
+  await controller.ready();
   return { fake, controller };
 }
 
@@ -260,5 +260,80 @@ describe('controller multi-window scope', () => {
     expect(grouped).toHaveLength(1);
     expect(grouped[0].options.tabIds).toEqual([2, 3]);
     expect(grouped[0].options.createProperties.windowId).toBe(2);
+  });
+});
+
+function coldStart(options) {
+  const fake = createFakeBrowser({
+    storageDelay: 100,
+    tabs: options.tabs || [],
+    groups: options.groups || [],
+    storage: { settings: normalizeSettings(options.settings) },
+  });
+  const controller = createController(fake.api);
+  controller.register();
+  controller.init = controller.ready();
+  return { fake, controller };
+}
+
+describe('controller cold start (MV3 event page)', () => {
+  it('registers every listener synchronously, before any load', () => {
+    const { fake, controller } = build({}, []);
+    controller.register();
+    for (const name of [
+      'created', 'updated', 'activated', 'moved', 'attached', 'detached', 'removed',
+      'windowRemoved', 'focusChanged', 'storageChanged', 'message',
+    ]) {
+      expect(fake.events[name].size, name).toBe(1);
+    }
+  });
+
+  it('groups after a tab event that arrives while settings are still loading', async () => {
+    const { fake } = coldStart({
+      settings: { general: { autoGroup: true, debounceMs: 200 } },
+      tabs: [tab(1, 'https://github.com/a'), tab(2, 'https://github.com/b')],
+    });
+    // The wake-up event is dispatched while storage.local.get is pending.
+    fake.emit('created', tab(2, 'https://github.com/b'));
+    await tick(50);
+    expect(writes(fake)).toHaveLength(0);
+
+    await tick(500);
+    const grouped = fake.calls.filter((call) => call.fn === 'group');
+    expect(grouped).toHaveLength(1);
+    expect(grouped[0].options.tabIds).toEqual([1, 2]);
+  });
+
+  it('tidies once when the change that woke the page enabled auto-grouping', async () => {
+    const before = normalizeSettings({ general: { autoGroup: false, debounceMs: 200 } });
+    const { fake } = coldStart({
+      settings: before,
+      tabs: [tab(1, 'https://github.com/a'), tab(2, 'https://github.com/b')],
+    });
+    const after = normalizeSettings({ general: { autoGroup: true, debounceMs: 200 } });
+    fake.store.settings = after;
+    fake.emit('storageChanged', { settings: { oldValue: before, newValue: after } }, 'local');
+    await tick(50);
+    expect(writes(fake)).toHaveLength(0);
+
+    await tick(500);
+    expect(fake.calls.filter((call) => call.fn === 'group')).toHaveLength(1);
+  });
+
+  it('answers a popup message that arrives while settings are still loading', async () => {
+    const { fake } = coldStart({
+      settings: { general: { autoGroup: true } },
+      tabs: [tab(1, 'https://github.com/a')],
+    });
+    let response;
+    fake.emit('message', { type: 'get-state', windowId: 1 }, {}, (value) => {
+      response = value;
+    });
+    expect(response).toBeUndefined();
+    await tick(150);
+    expect(response).toBeTruthy();
+    expect(response.error).toBeUndefined();
+    expect(response.tabCount).toBe(1);
+    expect(response.settings.general.autoGroup).toBe(true);
   });
 });

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- background: register listeners synchronously so Firefox/Zen event pages handle the tab event that woke them, then wait for the initial settings load before acting
+
 ## [0.3.1] - 2026-12-03
 
 ### Fixed

@@ -46,6 +46,26 @@ export function createController(api) {
     return settings;
   }
 
+  let readyPromise = null;
+
+  /**
+   * Starts the settings load once and shares it with every listener.
+   * MV3 event pages are woken by the event itself, so listeners must be
+   * registered before the first await; their callbacks wait here instead.
+   */
+  function ensureReady() {
+    if (!readyPromise) readyPromise = load();
+    return readyPromise;
+  }
+
+  function whenReady(fn) {
+    return (...args) => {
+      ensureReady()
+        .then(() => fn(...args))
+        .catch((error) => warn('listener failed', error));
+    };
+  }
+
   function schedule(windowId, mode, delay) {
     if (typeof windowId !== 'number') return;
     const previous = timers.get(windowId);
@@ -126,51 +146,55 @@ export function createController(api) {
   }
 
   function register() {
-    api.tabs.onCreated.addListener((tab) => {
+    api.tabs.onCreated.addListener(whenReady((tab) => {
       if (!settings.general.triggers.created) return;
       onTabChanged(tab);
-    });
-    api.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+    }));
+    api.tabs.onUpdated.addListener(whenReady((tabId, changeInfo, tab) => {
       if (!changeInfo || !changeInfo.url || !settings.general.triggers.updated) return;
       onTabChanged(tab);
-    });
-    api.tabs.onActivated.addListener((info) => {
+    }));
+    api.tabs.onActivated.addListener(whenReady((info) => {
       if (!shouldAutoRun() || !settings.general.triggers.activated) return;
       maybeSchedule(info && info.windowId, 'auto');
-    });
-    api.tabs.onMoved.addListener((tabId, info) => {
+    }));
+    api.tabs.onMoved.addListener(whenReady((tabId, info) => {
       if (!shouldAutoRun() || !settings.general.triggers.moved) return;
       maybeSchedule(info && info.windowId, 'auto');
-    });
-    api.tabs.onAttached.addListener((tabId, info) => {
+    }));
+    api.tabs.onAttached.addListener(whenReady((tabId, info) => {
       if (!shouldAutoRun()) return;
       maybeSchedule(info && info.newWindowId, 'auto');
-    });
-    api.tabs.onDetached.addListener((tabId, info) => {
+    }));
+    api.tabs.onDetached.addListener(whenReady((tabId, info) => {
       if (!shouldAutoRun()) return;
       maybeSchedule(info && info.oldWindowId, 'auto');
-    });
-    api.tabs.onRemoved.addListener((tabId, info) => {
+    }));
+    api.tabs.onRemoved.addListener(whenReady((tabId, info) => {
       if (!shouldAutoRun() || !settings.general.dissolveSingletons) return;
       if (info && info.isWindowClosing) return;
       maybeSchedule(info && info.windowId, 'auto');
-    });
-    api.windows.onFocusChanged.addListener((windowId) => {
+    }));
+    api.windows.onFocusChanged.addListener(whenReady((windowId) => {
       if (!shouldAutoRun() || settings.general.scope !== 'window') return;
       if (typeof windowId !== 'number' || windowId < 0) return;
       schedule(windowId, 'auto');
-    });
-    api.windows.onRemoved.addListener((windowId) => {
+    }));
+    api.windows.onRemoved.addListener(whenReady((windowId) => {
       lastSignature.delete(windowId);
       const timer = timers.get(windowId);
       if (timer) clearTimeout(timer);
       timers.delete(windowId);
-    });
-    api.storage.onChanged.addListener((changes, area) => {
+    }));
+    api.storage.onChanged.addListener(whenReady((changes, area) => {
       if (area !== 'local' || !changes || !changes[SETTINGS_KEY]) return;
-      const wasAuto = settings.general.autoGroup;
-      const wasDissolve = settings.general.dissolveSingletons;
-      const wasBrowserPages = settings.rules.browserPages.enabled;
+      // Use the change record for the previous state, not the live settings:
+      // on a cold event page the wake-up change can land before the initial
+      // load finishes, leaving the live settings already at the new value.
+      const previous = normalizeWithUiLanguage(changes[SETTINGS_KEY].oldValue);
+      const wasAuto = previous.general.autoGroup;
+      const wasDissolve = previous.general.dissolveSingletons;
+      const wasBrowserPages = previous.rules.browserPages.enabled;
       settings = normalizeWithUiLanguage(changes[SETTINGS_KEY].newValue);
       lastSignature.clear();
       log('settings updated');
@@ -181,7 +205,7 @@ export function createController(api) {
           if (typeof windowId === 'number') schedule(windowId, 'auto', 300);
         });
       }
-    });
+    }));
 
     api.runtime.onMessage.addListener((message, sender, sendResponse) => {
       handleMessage(message).then(
@@ -222,6 +246,7 @@ export function createController(api) {
   }
 
   async function handleMessage(message) {
+    await ensureReady();
     const type = message && message.type;
     const caps = detectCapabilities(api);
     const unsupported = unsupportedReason(caps);
@@ -294,5 +319,5 @@ export function createController(api) {
     return { error: 'unknown-message' };
   }
 
-  return { load, register, run, schedule, getSettings: () => settings, handleMessage };
+  return { load, ready: ensureReady, register, run, schedule, getSettings: () => settings, handleMessage };
 }

@@ -17,6 +17,7 @@ function createEvent() {
 
 export function createFakeBrowser(initial = {}) {
   let nextGroupId = 1;
+  const storageDelay = Number(initial.storageDelay) || 0;
   let focusedWindowId = typeof initial.focusedWindowId === 'number' ? initial.focusedWindowId : 1;
   const tabs = (initial.tabs || []).map((tab, index) => ({ ...tab, index }));
   const groups = (initial.groups || []).map((group) => ({ ...group }));
@@ -96,6 +97,7 @@ export function createFakeBrowser(initial = {}) {
     storage: {
       local: {
         async get(key) {
+          if (storageDelay) await new Promise((resolve) => setTimeout(resolve, storageDelay));
           if (typeof key === 'string') return key in store ? { [key]: store[key] } : {};
           return { ...store };
         },
