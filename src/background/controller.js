@@ -9,6 +9,9 @@ const SETTINGS_KEY = 'settings';
 // A tab created this recently is still "the browser's new tab", not a tab the
 // user deliberately dragged into a group.
 const FRESH_TAB_MS = 15000;
+// The browser may only attach a new tab to its opener's group after the
+// debounce run; check once more while the tab is still fresh.
+const FRESH_RECHECK_MS = 1500;
 
 async function snapshot(api, windowId) {
   const tabs = await api.tabs.query({ windowId });
@@ -20,6 +23,7 @@ export function createController(api) {
   let settings = normalizeSettings(null);
   const lastSignature = new Map();
   const timers = new Map();
+  const recheckTimers = new Map();
   const freshTabs = new Map();
   let applying = false;
 
@@ -79,6 +83,16 @@ export function createController(api) {
       timers.delete(windowId);
       run(windowId, mode || 'auto');
     }, wait));
+  }
+
+  function scheduleRecheck(windowId) {
+    if (!shouldAutoRun() || typeof windowId !== 'number') return;
+    const previous = recheckTimers.get(windowId);
+    if (previous) clearTimeout(previous);
+    recheckTimers.set(windowId, setTimeout(() => {
+      recheckTimers.delete(windowId);
+      run(windowId, 'auto');
+    }, FRESH_RECHECK_MS));
   }
 
   /**
@@ -159,6 +173,7 @@ export function createController(api) {
       if (tab && typeof tab.id === 'number') freshTabs.set(tab.id, Date.now());
       if (!settings.general.triggers.created) return;
       onTabChanged(tab);
+      scheduleRecheck(tab && tab.windowId);
     }));
     api.tabs.onUpdated.addListener(whenReady((tabId, changeInfo, tab) => {
       if (!changeInfo || !changeInfo.url || !settings.general.triggers.updated) return;
@@ -196,6 +211,9 @@ export function createController(api) {
       const timer = timers.get(windowId);
       if (timer) clearTimeout(timer);
       timers.delete(windowId);
+      const recheck = recheckTimers.get(windowId);
+      if (recheck) clearTimeout(recheck);
+      recheckTimers.delete(windowId);
     }));
     api.storage.onChanged.addListener(whenReady((changes, area) => {
       if (area !== 'local' || !changes || !changes[SETTINGS_KEY]) return;

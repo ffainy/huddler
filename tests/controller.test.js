@@ -360,6 +360,30 @@ describe('controller fresh tabs', () => {
     expect(fake.tabs.find((t) => t.id === 3).groupId).toBe(-1);
   });
 
+  it('rechecks once after the browser attaches the new tab to its group', async () => {
+    const { fake } = await boot({
+      settings: { general: { autoGroup: true, debounceMs: 200 } },
+      tabs: [
+        tab(1, 'https://github.com/a', { groupId: 7 }),
+        tab(2, 'https://github.com/b', { groupId: 7 }),
+        tab(3, 'https://example.com/x'),
+      ],
+      groups: grouped,
+    });
+    fake.emit('created', tab(3, 'https://example.com/x'));
+    await tick(250);
+    expect(fake.calls.filter((call) => call.fn === 'ungroup')).toHaveLength(0);
+
+    // The browser attaches the tab to the opener's group after the first run.
+    fake.tabs.find((t) => t.id === 3).groupId = 7;
+    await tick(1400);
+
+    const ungrouped = fake.calls.filter((call) => call.fn === 'ungroup');
+    expect(ungrouped).toHaveLength(1);
+    expect(ungrouped[0].tabIds).toEqual([3]);
+    expect(fake.tabs.find((t) => t.id === 3).groupId).toBe(-1);
+  });
+
   it('leaves a tab alone once it is no longer fresh', async () => {
     const { fake, controller } = await boot({
       settings: { general: { autoGroup: true, debounceMs: 200 } },

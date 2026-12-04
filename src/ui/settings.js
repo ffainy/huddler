@@ -1031,8 +1031,22 @@ async function save() {
   if (!isDirty() || busy) return;
   busy = true;
   document.getElementById('btnSave').disabled = true;
-  saved = clone(draft);
-  await writeSettings(draft);
+  // Saving through the background wakes an MV3 event page and lets it schedule
+  // an immediate auto run; a bare storage write can land while it is suspended.
+  let response = null;
+  try {
+    response = await api.runtime.sendMessage({ type: 'save-settings', settings: draft });
+  } catch {
+    response = null;
+  }
+  if (response && response.settings) {
+    saved = clone(response.settings);
+    draft = clone(response.settings);
+  } else {
+    const normalized = await writeSettings(draft);
+    saved = clone(normalized);
+    draft = clone(normalized);
+  }
   busy = false;
   markDirty();
   showToast('settings_saved');

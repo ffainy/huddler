@@ -383,7 +383,7 @@ applier 不再查询浏览器：成员归属来自 planner 的同一份快照，
 
 | 事件 | 默认触发 | 说明 |
 | --- | --- | --- |
-| `tabs.onCreated` | ✅ | 新标签页；记录 15 秒新鲜期（用于离组判断），URL 未落定时按 `pendingUrl` 判断 |
+| `tabs.onCreated` | ✅ | 新标签页；记录 15 秒新鲜期并在 1.5 秒后复核一次（浏览器可能稍后才把新 tab 挂进 opener 的组），URL 未落定时按 `pendingUrl` 判断 |
 | `tabs.onUpdated` | ✅ | **仅 `changeInfo.url`**：避免标题/status 多次更新造成多次整理 |
 | `tabs.onMoved` | ✅ | 用户拖拽顺序；自身 apply 也会触发，由签名快路径吸收 |
 | `tabs.onAttached` / `onDetached` | ✅ | 跨窗口移动；两个窗口各排一次 |
@@ -400,6 +400,7 @@ MV3 生命周期约定：
 - 所有 `addListener` 在模块顶层同步注册（SW 冷启动时监听器才生效）。
 - `main.js` 先 `controller.register()`，再启动 `controller.ready()` 的加载；监听器回调与消息处理都等这次加载完成后再读 `settings`（`whenReady`/`ensureReady`）。
 - `storage.onChanged` 用 `changes.settings.oldValue` 判断“刚开启 auto/dissolve/browserPages”，避免冷启动时 `load` 已读到新值而漏掉一次整理。
+- 设置页保存走 `runtime.sendMessage({ type: 'save-settings' })`：消息会把挂起的 MV3 事件页唤醒并安排一次自动整理；只写 `storage.local` 在事件页挂起时可能无人接住。
 - 不依赖模块级缓存保存"当前窗口状态"；需要时从 `storage.session` 或重新查询获得。
 - 进程被杀死后，`lastApplied` 丢失无害：下一次事件重新计算，若已 satisfied 则零写调用。
 
