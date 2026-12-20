@@ -163,6 +163,20 @@ export function createController(api) {
     return settings.general.autoGroup;
   }
 
+  function shouldAutoRunAfterSettingsChange(previous, next) {
+    if (!next.general.autoGroup) return false;
+    const becameAuto = !previous.general.autoGroup;
+    const becameDissolve = !previous.general.dissolveSingletons && next.general.dissolveSingletons;
+    const becameBrowserPages = !previous.rules.browserPages.enabled && next.rules.browserPages.enabled;
+    return becameAuto || becameDissolve || becameBrowserPages;
+  }
+
+  async function scheduleIfSettingsTriggerAutoRun(previous, next, fallbackWindowId) {
+    if (!shouldAutoRunAfterSettingsChange(previous, next)) return;
+    const windowId = await currentWindowId(fallbackWindowId);
+    if (typeof windowId === 'number') schedule(windowId, 'auto', 300);
+  }
+
   function hasActiveTitleKeywordRule() {
     const rules = settings.rules && settings.rules.custom;
     return Array.isArray(rules) && rules.some(
@@ -229,25 +243,16 @@ export function createController(api) {
       if (recheck) clearTimeout(recheck);
       recheckTimers.delete(windowId);
     }));
-    api.storage.onChanged.addListener(whenReady((changes, area) => {
+    api.storage.onChanged.addListener(whenReady(async (changes, area) => {
       if (area !== 'local' || !changes || !changes[SETTINGS_KEY]) return;
       // Use the change record for the previous state, not the live settings:
       // on a cold event page the wake-up change can land before the initial
       // load finishes, leaving the live settings already at the new value.
       const previous = normalizeWithUiLanguage(changes[SETTINGS_KEY].oldValue);
-      const wasAuto = previous.general.autoGroup;
-      const wasDissolve = previous.general.dissolveSingletons;
-      const wasBrowserPages = previous.rules.browserPages.enabled;
       settings = normalizeWithUiLanguage(changes[SETTINGS_KEY].newValue);
       lastSignature.clear();
       log('settings updated');
-      const becameDissolve = !wasDissolve && settings.general.dissolveSingletons && settings.general.autoGroup;
-      const becameBrowserPages = !wasBrowserPages && settings.rules.browserPages.enabled && settings.general.autoGroup;
-      if ((!wasAuto && settings.general.autoGroup) || becameDissolve || becameBrowserPages) {
-        currentWindowId().then((windowId) => {
-          if (typeof windowId === 'number') schedule(windowId, 'auto', 300);
-        });
-      }
+      await scheduleIfSettingsTriggerAutoRun(previous, settings);
     }));
 
     api.runtime.onMessage.addListener((message, sender, sendResponse) => {
@@ -320,17 +325,11 @@ export function createController(api) {
     if (type === 'get-settings') return { settings };
 
     if (type === 'save-settings') {
-      const wasAuto = settings.general.autoGroup;
-      const wasDissolve = settings.general.dissolveSingletons;
-      const wasBrowserPages = settings.rules.browserPages.enabled;
+      const previous = settings;
       settings = normalizeWithUiLanguage(message.settings);
+      lastSignature.clear();
       await api.storage.local.set({ [SETTINGS_KEY]: settings });
-      const becameDissolve = !wasDissolve && settings.general.dissolveSingletons && settings.general.autoGroup;
-      const becameBrowserPages = !wasBrowserPages && settings.rules.browserPages.enabled && settings.general.autoGroup;
-      if ((!wasAuto && settings.general.autoGroup) || becameDissolve || becameBrowserPages) {
-        const windowId = await currentWindowId(message.windowId);
-        if (typeof windowId === 'number') schedule(windowId, 'auto', 300);
-      }
+      await scheduleIfSettingsTriggerAutoRun(previous, settings, message.windowId);
       return { settings };
     }
 

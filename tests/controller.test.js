@@ -203,6 +203,23 @@ describe('controller auto-grouping', () => {
     expect(fake.calls.filter((call) => call.fn === 'group')).toHaveLength(1);
   });
 
+  it('clears cached signatures on save-settings even if storage.onChanged is not attached', async () => {
+    const { fake, controller } = build(
+      { general: { minGroupSize: 3 } },
+      [tab(1, 'https://github.com/a'), tab(2, 'https://github.com/b')],
+    );
+    await controller.ready();
+    await controller.handleMessage({ type: 'huddle', windowId: 1 });
+    expect(fake.calls.filter((call) => call.fn === 'group')).toHaveLength(0);
+
+    await controller.handleMessage({
+      type: 'save-settings',
+      settings: normalizeSettings({ general: { minGroupSize: 2 } }),
+    });
+    await controller.handleMessage({ type: 'huddle', windowId: 1 });
+    expect(fake.calls.filter((call) => call.fn === 'group')).toHaveLength(1);
+  });
+
   function removeTab(fake, id) {
     const index = fake.tabs.findIndex((entry) => entry.id === id);
     const removed = fake.tabs.splice(index, 1)[0];
