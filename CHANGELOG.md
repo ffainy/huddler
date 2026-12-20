@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-12-20
+
+### Changed
+- background: deduplicate settings-change auto-run triggers
+
+### Fixed
+- popup: honor www-prefixed exclusions in the site toggle
+- core: degrade tabGroups.update failures without losing new groups
+- core: skip incognito tabs and private windows
+- background: trigger auto-group on title updates for title-keyword rules
+
 ## [0.3.3] - 2026-12-20
 
 ### Fixed
