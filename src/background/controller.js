@@ -162,6 +162,15 @@ export function createController(api) {
     return settings.general.autoGroup;
   }
 
+  function hasActiveTitleKeywordRule() {
+    const rules = settings.rules && settings.rules.custom;
+    return Array.isArray(rules) && rules.some(
+      (rule) => rule && rule.enabled !== false
+        && rule.match && Array.isArray(rule.match.titleKeywords)
+        && rule.match.titleKeywords.length > 0,
+    );
+  }
+
   function onTabChanged(tab) {
     if (!shouldAutoRun()) return;
     if (!tab || typeof tab.windowId !== 'number') return;
@@ -176,7 +185,10 @@ export function createController(api) {
       scheduleRecheck(tab && tab.windowId);
     }));
     api.tabs.onUpdated.addListener(whenReady((tabId, changeInfo, tab) => {
-      if (!changeInfo || !changeInfo.url || !settings.general.triggers.updated) return;
+      if (!changeInfo || !settings.general.triggers.updated) return;
+      const urlChanged = Boolean(changeInfo.url);
+      const titleChanged = Boolean(changeInfo.title) && hasActiveTitleKeywordRule();
+      if (!urlChanged && !titleChanged) return;
       onTabChanged(tab);
     }));
     api.tabs.onActivated.addListener(whenReady((info) => {

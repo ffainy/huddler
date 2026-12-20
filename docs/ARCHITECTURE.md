@@ -380,7 +380,7 @@ applier 不再查询浏览器：成员归属来自 planner 的同一份快照，
 | 事件 | 默认触发 | 说明 |
 | --- | --- | --- |
 | `tabs.onCreated` | ✅ | 新标签页；记录 15 秒新鲜期并在 1.5 秒后复核一次（浏览器可能稍后才把新 tab 挂进 opener 的组），URL 未落定时按 `pendingUrl` 判断 |
-| `tabs.onUpdated` | ✅ | **仅 `changeInfo.url`**：避免标题/status 多次更新造成多次整理 |
+| `tabs.onUpdated` | ✅ | 默认仅 `changeInfo.url`；当存在已启用的 `titleKeywords` 自定义规则时额外监听 `changeInfo.title`，避免标题晚于 URL 到达导致漏分组 |
 | `tabs.onMoved` | ✅ | 用户拖拽顺序；自身 apply 也会触发，由签名快路径吸收 |
 | `tabs.onAttached` / `onDetached` | ✅ | 跨窗口移动；两个窗口各排一次 |
 | `tabs.onActivated` | ❌ | 默认关；开启后切换标签页也会整理 |

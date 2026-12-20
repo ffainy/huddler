@@ -78,6 +78,44 @@ describe('controller auto-grouping', () => {
     expect(writes(fake)).toHaveLength(0);
   });
 
+  it('ignores title-only updates when no enabled title-keyword rule exists', async () => {
+    const { fake } = await boot({
+      settings: {
+        general: { autoGroup: true, debounceMs: 200 },
+        rules: {
+          custom: [{ id: 'r1', name: 'Reviews', enabled: false, match: { titleKeywords: ['review'] } }],
+        },
+      },
+      tabs: [
+        tab(1, 'https://github.com/a', { title: 'Code review #1' }),
+        tab(2, 'https://github.com/b', { title: 'Code review #2' }),
+      ],
+    });
+    fake.emit('updated', 2, { title: 'Code review #2' }, fake.tabs[1]);
+    await tick(250);
+    expect(writes(fake)).toHaveLength(0);
+  });
+
+  it('triggers auto-grouping on title updates when a title-keyword rule is enabled', async () => {
+    const { fake } = await boot({
+      settings: {
+        general: { autoGroup: true, debounceMs: 200 },
+        rules: {
+          custom: [{ id: 'r1', name: 'Reviews', color: 'orange', match: { titleKeywords: ['review'] } }],
+        },
+      },
+      tabs: [
+        tab(1, 'https://github.com/a', { title: 'Code review #1' }),
+        tab(2, 'https://gitlab.com/b', { title: 'Code review #2' }),
+      ],
+    });
+    fake.emit('updated', 2, { title: 'Code review #2' }, fake.tabs[1]);
+    await tick(250);
+    const grouped = fake.calls.filter((call) => call.fn === 'group');
+    expect(grouped).toHaveLength(1);
+    expect(grouped[0].options.tabIds).toEqual([1, 2]);
+  });
+
   it('adds a single new tab to an existing same-site group without touching its look', async () => {
     const { fake } = await boot({
       settings: { general: { autoGroup: true, debounceMs: 200 } },
