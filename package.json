@@ -1,6 +1,6 @@
 {
   "name": "huddler",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "private": true,
   "description": "Native tab groups, kept tidy — a browser extension.",
   "type": "module",
