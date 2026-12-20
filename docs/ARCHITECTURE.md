@@ -174,7 +174,7 @@
         tooFew = bucket.tabIds.length < settings.general.minGroupSize
         if (tooFew && !(mode === 'auto' && sameSite)) { skip 'too-few'; continue }
 
-        reuse = sameSite ?? pickGroupToReuse(bucket, groups, membersByGroup, claimed)
+        reuse = sameSite
         plans.push({
           key: bucket.key,
           title: reuse?.title || bucket.title,
@@ -197,7 +197,7 @@
 这不是用户意图。controller 记录 15 秒内的新生 tab，planner 只对这些 tab 判断——若同组其余成员同质且属另一站点，
 就把它列入 `leaves`，由 applier 先 `ungroup`；手动拖进组的旧 tab 永远不动。
 
-进入既有组只有两类路径：**同质同站点组**（primary）和**空组标题复用**。非空的混合组一律不并入；想把 tab 换组，是用户自己的操作。
+进入既有组只有一条路径：**在当前 `tabs` 快照中有成员且全员同质的同站点组**。非空混合组不并入；没有任何可见成员的组（Chrome/Firefox 原生组不会为空，在 Zen 中只可能是其他 Workspace 的组或空 Zen 文件夹）也一律不按标题复用。想把 tab 换组，是用户自己的操作。
 
 关键决定都发生在 planner 里：**哪个组会被复用**、**哪些 tab 需要移动**、**哪些被跳过**。applier 只照做。
 
@@ -208,16 +208,12 @@
       → 组被用户改过名也成立：识别靠成员，不靠标题。
       → 自动模式下，哪怕 bucket 只有 1 个 tab，也允许并进这个组（单例追加）。
       → 手动模式仍受 minGroupSize 约束；例外：单例浏览器内部页（about:config 等）可并入既有浏览器页面组，因为组已存在、规则也把它变成了候选。
-
-    pickGroupToReuse(bucket, groups, membersByGroup, claimed):
-      1. 成员优先：bucket.tabIds 与组内成员重叠最多者（当前恒为 0，候选中没有已分组 tab）。
-      2. 标题复用：仅限**空组**（没有成员）；非空且标题相同的组不并入。
-      3. 都不满足 → 新建组。
+      → 查不到成员的组（例如 Zen 非活跃 Workspace 的组或空文件夹）不在 groupKeys 内，一律新建组，不按标题复用。
 
     只对 create === true 的 plan 写外观（title/color/collapsed）；join 一律保留既有外观。
 
-为什么不反向"以组为主"？因为浏览器不给组打 tag，只能从成员推断 key。成员的站点分布是客观信号；
-标题只作为没有成员时的兜底。如果组内混有多个站点，它更可能是用户手动搭的（或 Zen 文件夹），我们不往里塞新 tab；宁可新建一个同质组，也不悄悄改变手动组的成员。
+为什么不反向"以组为主"或按标题兜底？因为浏览器不给组打 tag，只能从成员推断 key。成员的站点分布是客观信号；
+如果组内混有多个站点，它更可能是用户手动搭的（或 Zen 文件夹），我们不往里塞新 tab；如果组在当前 `tabs` 快照里没有成员，它往往来自 Zen 的其他 Workspace（`tabGroups.query` 返回全 Workspace 的组，而 `tabs.query` 仅返回当前活跃 Workspace 的标签页），按标题复用会把标签页直接拽跨 Workspace。宁可新建一个同质组，也不悄悄改变手动组或跨区拉人。
 
 ### 5.3 applier
 
@@ -365,7 +361,7 @@ applier 不再查询浏览器：成员归属来自 planner 的同一份快照，
 - tab.hidden：Firefox 的隐藏标签页（tabs.hide / 浏览器 UI 隐藏）不参与分组。
 - tab.splitViewId：Gecko 161 起提供；tabs.SPLIT_VIEW_ID_NONE 为 -1，非 -1 视为 split view，跳过。Chrome 无该字段时自然跳过此判断。
 - 内部页：只有 `about:` / `chrome:` 白名单页面能通过；`excludedDomains` 对它们不适用，`excludedUrlPrefixes` 仍可排除。
-- Zen Space 不是标准 hidden，仍是同一 window 内的 DOM 容器；扩展 API 无法可靠区分，当前不做过滤。
+- Zen Space：已核实 Zen 源码中 `gBrowser.tabs`（`tabs.query`）仅返回当前活跃 Workspace 的标签页，而 `gBrowser.tabGroups`（`tabGroups.query`）返回全 Workspace 的组。planner 只复用当前 `tabs` 快照中存在成员的同质组，popup 的 `groupCount` 也只计入可见成员组，从而天然按当前 Workspace 隔离，不跨区并组。
 
 ### 6.4 防抖与串行（`controller.js`）
 
@@ -582,7 +578,7 @@ PSL 约 230KB，且需要更新机制；Huddler 的目标用户绝大多数访�
 | 10 | Chrome `tabGroups.onMoved` 与 `tabs.onMoved` 的触发顺序 | 抑制窗口 | 待实测 |
 | 11 | module 型 background 在 Firefox 142 的实际行为 | 是否需要给 Firefox 单独加打包 | 已实测（2026-12-03）：加载、事件、分组正常，无需打包 |
 | 12 | 真人加载两家的 dist：popup/设置页首屏、图标、i18n | v0.1 可用性 | 已实测（2026-12-03）：Chrome 与 Firefox 加载通过，整理按钮生效 |
-| 13 | Zen Space 中非活动 space 的 tab 是否进入 tabs.query({windowId}) | Zen 自动分组边界 | 待实测（源码显示 Space 为 DOM 容器，非标准 hidden） |
+| 13 | Zen Space 中非活动 space 的 tab / group 在 WebExtension API 的可见性 | Zen 自动分组边界 | 已实测（2026-12-20，Zen 源码核实）：`tabs.query` 仅返回当前活跃 Workspace 的 tab，但 `tabGroups.query` 返回全 Workspace 的组；已去掉空组按标题复用并按可见成员统计 `groupCount`，避免跨 Workspace 拽组 |
 | 14 | Chrome/Firefox 是否允许 `tabs.group` 对 about:/chrome:// 内部页建组 | 内置规则的真实效果 | 待实测；若被拒绝，按组记录 ApplyReport.errors，其它组继续 |
 
 结论回填到 `capabilities()` 与本文档，不散落在代码注释里。

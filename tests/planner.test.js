@@ -174,22 +174,31 @@ describe('plan', () => {
     expect(result.skipped.excluded).toBe(2);
   });
 
-  it('reuses a group with the same title instead of creating one', () => {
+  it('does not reuse a memberless group even when its title matches (e.g. another Zen workspace)', () => {
     const tabs = [tab(1, 'https://github.com/a'), tab(2, 'https://github.com/b')];
     const groups = [{ id: 4, title: 'github.com', color: 'red' }];
-    const result = plan({ windowId: 1, tabs, groups, settings: settings() });
-    expect(result.plans[0].targetGroupId).toBe(4);
-    expect(result.plans[0].create).toBe(false);
-    expect(result.plans[0].color).toBe('red');
+    for (const mode of ['manual', 'auto']) {
+      const result = plan({ windowId: 1, tabs, groups, settings: settings(), mode });
+      expect(result.plans).toHaveLength(1);
+      expect(result.plans[0].targetGroupId).toBe(-1);
+      expect(result.plans[0].create).toBe(true);
+      expect(result.plans[0].tabIds).toEqual([1, 2]);
+    }
   });
 
-  it('keeps the existing color when joining a group by title', () => {
-    const tabs = [tab(1, 'https://example.com/b'), tab(2, 'https://example.com/c')];
-    const groups = [{ id: 8, title: 'example.com', color: 'blue' }];
+  it('keeps the existing title and color when joining an active same-site group', () => {
+    const tabs = [
+      tab(1, 'https://example.com/a', { groupId: 8 }),
+      tab(2, 'https://example.com/b'),
+      tab(3, 'https://example.com/c'),
+    ];
+    const groups = [{ id: 8, title: 'My Example', color: 'blue' }];
     const result = plan({ windowId: 1, tabs, groups, settings: settings() });
     expect(result.plans[0].targetGroupId).toBe(8);
+    expect(result.plans[0].title).toBe('My Example');
     expect(result.plans[0].color).toBe('blue');
     expect(result.plans[0].create).toBe(false);
+    expect(result.plans[0].tabIds).toEqual([2, 3]);
   });
 
   it('starts a new group when no existing group carries the same title', () => {

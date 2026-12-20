@@ -96,6 +96,26 @@ describe('controller auto-grouping', () => {
     expect(fake.calls.filter((call) => call.fn === 'update')).toHaveLength(0);
   });
 
+  it('creates a local group instead of joining a memberless group from another workspace', async () => {
+    const { fake } = await boot({
+      settings: { general: { autoGroup: true, debounceMs: 200 } },
+      tabs: [
+        tab(1, 'https://github.com/a'),
+        tab(2, 'https://github.com/b'),
+      ],
+      // Simulates Zen Browser: tabGroups.query returns a group from workspace 2
+      // whose tabs are absent from tabs.query (active workspace 1 only).
+      groups: [{ id: 99, windowId: 1, title: 'github.com', color: 'red' }],
+    });
+    fake.emit('created', tab(2, 'https://github.com/b'));
+    await tick(250);
+    const grouped = fake.calls.filter((call) => call.fn === 'group');
+    expect(grouped).toHaveLength(1);
+    expect(grouped[0].options.groupId).toBeUndefined();
+    expect(grouped[0].options.createProperties).toEqual({ windowId: 1 });
+    expect(grouped[0].options.tabIds).toEqual([1, 2]);
+  });
+
   it('records the extension UI language', async () => {
     const { controller } = await boot({ uiLanguage: 'zh-CN', tabs: [] });
     expect(controller.getSettings().meta.uiLanguage).toBe('zh-CN');
@@ -448,5 +468,14 @@ describe('controller popup preview', () => {
     expect(state.preview.plans).toEqual([]);
     expect(state.preview.autoOnly.count).toBe(1);
     expect(state.preview.autoOnly.tabCount).toBe(1);
+  });
+
+  it('only counts groups with visible tabs in the current snapshot', async () => {
+    const { controller } = await boot({
+      tabs: [tab(1, 'https://github.com/a')],
+      groups: [{ id: 99, windowId: 1, title: 'github.com', color: 'red' }],
+    });
+    const state = await controller.handleMessage({ type: 'get-state', windowId: 1 });
+    expect(state.groupCount).toBe(0);
   });
 });

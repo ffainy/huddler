@@ -76,36 +76,6 @@ function pickGroupByKey(key, groups, groupKeys, claimed) {
   return null;
 }
 
-function pickGroupToReuse(bucket, groups, membersByGroup, claimed) {
-  let best = null;
-  let bestScore = 0;
-  for (const group of groups) {
-    if (claimed.has(group.id)) continue;
-    const members = membersByGroup.get(group.id);
-    if (!members) continue;
-    let score = 0;
-    for (const id of bucket.tabIds) if (members.has(id)) score += 1;
-    if (score > bestScore) {
-      best = group;
-      bestScore = score;
-    }
-  }
-  if (best) return best;
-  // Title matching is only safe for an empty group. A non-empty group with the
-  // same title but a different site would be a mixed/manual group, and joining
-  // it would quietly change its membership.
-  const wanted = String(bucket.title || '').trim().toLowerCase();
-  if (wanted) {
-    for (const group of groups) {
-      if (claimed.has(group.id)) continue;
-      const members = membersByGroup.get(group.id);
-      if (members && members.size > 0) continue;
-      if (String(group.title || '').trim().toLowerCase() === wanted) return group;
-    }
-  }
-  return null;
-}
-
 /**
  * Build a plan for one window. Pure: no browser APIs touched.
  * @returns {{windowId:number, plans:Array, leaves:Array, skipped:Record<string,number>, signature:string, candidateCount:number}}
@@ -148,7 +118,12 @@ export function plan({ windowId, tabs, groups, settings, mode = 'manual', quaran
       skipped['too-few'] = (skipped['too-few'] || 0) + bucket.tabIds.length;
       continue;
     }
-    const reuse = sameSiteGroup || pickGroupToReuse(bucket, groups, membersByGroup, claimed);
+    // Only reuse a homogeneous group that actually has members in this tab
+    // snapshot. Never fall back to matching a memberless group by title:
+    // Chrome/Firefox auto-remove empty groups, so a group with no visible tabs
+    // belongs to another Zen workspace (tabs.query is active-workspace-only
+    // while tabGroups.query returns every workspace) or is an empty Zen folder.
+    const reuse = sameSiteGroup;
     plans.push({
       key: bucket.key,
       title: reuse && reuse.title ? reuse.title : bucket.title,

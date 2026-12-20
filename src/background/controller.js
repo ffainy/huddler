@@ -278,10 +278,16 @@ export function createController(api) {
       preview.autoOnly = { count: 0, tabCount: 0 };
     }
     const ungrouped = tabs.filter((t) => typeof t.groupId !== 'number' || t.groupId === -1).length;
+    const visibleGroupIds = new Set(
+      tabs
+        .map((t) => t.groupId)
+        .filter((id) => typeof id === 'number' && id !== -1),
+    );
+    const visibleGroupCount = groups.filter((g) => visibleGroupIds.has(g.id)).length;
     return {
       windowId,
       tabCount: tabs.length,
-      groupCount: groups.length,
+      groupCount: visibleGroupCount,
       ungroupedCount: ungrouped,
       preview,
       capabilities: detectCapabilities(api),
