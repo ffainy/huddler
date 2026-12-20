@@ -113,4 +113,56 @@ describe('apply', () => {
     expect(fake.tabs.find((t) => t.id === 3).groupId).toBe(-1);
     expect(fake.calls.filter((c) => c.fn === 'ungroup')).toHaveLength(1);
   });
+
+  it('drops collapsed and still titles the group when collapsed is rejected', async () => {
+    const fake = createFakeBrowser({
+      tabs: [tab(1, 'https://github.com/a'), tab(2, 'https://github.com/b')],
+    });
+    const original = fake.api.tabGroups.update;
+    fake.api.tabGroups.update = async (groupId, props) => {
+      if ('collapsed' in props) throw new Error('collapsed unsupported');
+      return original(groupId, props);
+    };
+    const { result, groupOfTab } = planSetFor(fake, { grouping: { collapseNewGroups: true } });
+    const report = await apply(result, fake.api, groupOfTab);
+
+    expect(report.errors).toEqual([]);
+    expect(report.created).toHaveLength(1);
+    expect(fake.groups[0].title).toBe('github.com');
+    expect(fake.groups[0].color).toBe(result.plans[0].color);
+  });
+
+  it('falls back to grey when the requested color is rejected', async () => {
+    const fake = createFakeBrowser({
+      tabs: [tab(1, 'https://github.com/a'), tab(2, 'https://github.com/b')],
+    });
+    const original = fake.api.tabGroups.update;
+    fake.api.tabGroups.update = async (groupId, props) => {
+      if (props.color && props.color !== 'grey') throw new Error('unsupported color');
+      return original(groupId, props);
+    };
+    const { result, groupOfTab } = planSetFor(fake, { grouping: { colorMode: 'fixed', fixedColor: 'orange' } });
+    const report = await apply(result, fake.api, groupOfTab);
+
+    expect(report.errors).toEqual([]);
+    expect(report.created).toHaveLength(1);
+    expect(fake.groups[0].title).toBe('github.com');
+    expect(fake.groups[0].color).toBe('grey');
+  });
+
+  it('records the created group and error when every update attempt fails', async () => {
+    const fake = createFakeBrowser({
+      tabs: [tab(1, 'https://github.com/a'), tab(2, 'https://github.com/b')],
+    });
+    fake.api.tabGroups.update = async () => {
+      throw new Error('update exploded');
+    };
+    const { result, groupOfTab } = planSetFor(fake);
+    const report = await apply(result, fake.api, groupOfTab);
+
+    expect(report.created).toHaveLength(1);
+    expect(report.errors).toHaveLength(1);
+    expect(report.errors[0].message).toContain('update exploded');
+    expect(groupOfTab.get(1)).toBe(fake.groups[0].id);
+  });
 });
