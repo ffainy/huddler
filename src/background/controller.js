@@ -173,16 +173,17 @@ export function createController(api) {
 
   function onTabChanged(tab) {
     if (!shouldAutoRun()) return;
-    if (!tab || typeof tab.windowId !== 'number') return;
+    if (!tab || tab.incognito || typeof tab.windowId !== 'number') return;
     maybeSchedule(tab.windowId, 'auto');
   }
 
   function register() {
     api.tabs.onCreated.addListener(whenReady((tab) => {
-      if (tab && typeof tab.id === 'number') freshTabs.set(tab.id, Date.now());
+      if (!tab || tab.incognito) return;
+      if (typeof tab.id === 'number') freshTabs.set(tab.id, Date.now());
       if (!settings.general.triggers.created) return;
       onTabChanged(tab);
-      scheduleRecheck(tab && tab.windowId);
+      scheduleRecheck(tab.windowId);
     }));
     api.tabs.onUpdated.addListener(whenReady((tabId, changeInfo, tab) => {
       if (!changeInfo || !settings.general.triggers.updated) return;

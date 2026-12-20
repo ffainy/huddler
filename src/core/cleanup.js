@@ -13,6 +13,7 @@ export async function dissolveSingletonGroups({ windowId, api }) {
   const membersByGroup = new Map();
   for (const tab of tabs) {
     if (typeof tab.id !== 'number') continue;
+    if (tab.incognito) continue;
     if (typeof tab.groupId !== 'number' || tab.groupId === -1) continue;
     if (!membersByGroup.has(tab.groupId)) membersByGroup.set(tab.groupId, []);
     membersByGroup.get(tab.groupId).push(tab.id);

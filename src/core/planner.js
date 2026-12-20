@@ -5,6 +5,7 @@ import { getStrategy } from '../strategies/registry.js';
 /** Why a tab is not a candidate, or null when it is. */
 export function candidacy(tab, settings, quarantine, mode) {
   if (typeof tab.id !== 'number') return 'invalid';
+  if (tab.incognito) return 'incognito';
   if (tab.pinned && !settings.general.includePinned) return 'pinned';
   if (tab.hidden) return 'hidden';
   if (typeof tab.splitViewId === 'number' && tab.splitViewId !== -1) return 'split-view';

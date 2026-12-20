@@ -116,6 +116,20 @@ describe('controller auto-grouping', () => {
     expect(grouped[0].options.tabIds).toEqual([1, 2]);
   });
 
+  it('skips auto-grouping events for incognito tabs', async () => {
+    const { fake } = await boot({
+      settings: { general: { autoGroup: true, debounceMs: 200 } },
+      tabs: [
+        tab(1, 'https://github.com/a', { incognito: true }),
+        tab(2, 'https://github.com/b', { incognito: true }),
+      ],
+    });
+    fake.emit('created', fake.tabs[1]);
+    fake.emit('updated', 2, { url: 'https://github.com/c' }, fake.tabs[1]);
+    await tick(2000);
+    expect(writes(fake)).toHaveLength(0);
+  });
+
   it('adds a single new tab to an existing same-site group without touching its look', async () => {
     const { fake } = await boot({
       settings: { general: { autoGroup: true, debounceMs: 200 } },

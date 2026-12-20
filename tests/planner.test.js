@@ -68,6 +68,27 @@ describe('plan', () => {
     expect(result.skipped['too-few']).toBe(1);
   });
 
+  it('skips incognito tabs in both grouping and fresh-tab leaves', () => {
+    const tabs = [
+      tab(1, 'https://github.com/a', { incognito: true }),
+      tab(2, 'https://github.com/b', { incognito: true }),
+      tab(3, 'https://github.com/c', { incognito: true, groupId: 7 }),
+      tab(4, 'https://example.com/x', { incognito: true, groupId: 7 }),
+    ];
+    const groups = [{ id: 7, title: 'github.com', color: 'blue' }];
+    const result = plan({
+      windowId: 1,
+      tabs,
+      groups,
+      settings: settings(),
+      mode: 'auto',
+      freshTabs: new Set([4]),
+    });
+    expect(result.plans).toHaveLength(0);
+    expect(result.leaves).toHaveLength(0);
+    expect(result.skipped.incognito).toBe(4);
+  });
+
   it('treats a missing or -1 splitViewId as a normal tab', () => {
     const tabs = [
       tab(1, 'https://github.com/a', { splitViewId: -1 }),

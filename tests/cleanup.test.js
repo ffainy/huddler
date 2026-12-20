@@ -43,4 +43,15 @@ describe('dissolveSingletonGroups', () => {
     expect(report.ungrouped).toEqual([]);
     expect(fake.calls).toEqual([]);
   });
+
+  it('skips singleton groups in incognito windows', async () => {
+    const fake = createFakeBrowser({
+      tabs: [tab(1, 'https://github.com/a', { groupId: 5, incognito: true })],
+      groups: [{ id: 5, windowId: 1, title: 'github.com', color: 'blue' }],
+    });
+    const report = await dissolveSingletonGroups({ windowId: 1, api: fake.api });
+    expect(report.ungrouped).toEqual([]);
+    expect(fake.calls).toEqual([]);
+    expect(fake.tabs[0].groupId).toBe(5);
+  });
 });
