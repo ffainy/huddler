@@ -3,6 +3,7 @@ import { detectCapabilities, unsupportedReason } from '../core/capability.js';
 import { reconcile } from '../core/reconcile.js';
 import { dissolveSingletonGroups } from '../core/cleanup.js';
 import { plan, summarize } from '../core/planner.js';
+import { stripWww } from '../util/domain.js';
 import { log, warn } from '../util/log.js';
 
 const SETTINGS_KEY = 'settings';
@@ -335,8 +336,9 @@ export function createController(api) {
 
     if (type === 'exclude-host') {
       const host = String(message.host || '').trim().toLowerCase();
-      if (host && !settings.rules.excludedDomains.includes(host)) {
+      if (host && !settings.rules.excludedDomains.some((entry) => String(entry || '').trim().toLowerCase() === host)) {
         settings.rules.excludedDomains = settings.rules.excludedDomains.concat(host);
+        lastSignature.clear();
         await api.storage.local.set({ [SETTINGS_KEY]: settings });
       }
       return { settings };
@@ -345,7 +347,12 @@ export function createController(api) {
     if (type === 'include-host') {
       const host = String(message.host || '').trim().toLowerCase();
       if (host) {
-        settings.rules.excludedDomains = settings.rules.excludedDomains.filter((entry) => entry !== host);
+        const bare = stripWww(host);
+        const variants = new Set([host, bare, 'www.' + bare]);
+        settings.rules.excludedDomains = settings.rules.excludedDomains.filter(
+          (entry) => !variants.has(String(entry || '').trim().toLowerCase()),
+        );
+        lastSignature.clear();
         await api.storage.local.set({ [SETTINGS_KEY]: settings });
       }
       return { settings };

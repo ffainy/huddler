@@ -2,7 +2,7 @@ import { api } from '../util/browser.js';
 import { initI18n, t, applyStatic, currentLanguage } from './i18n.js';
 import { applyIcons } from './icons.js';
 import { readSettings, writeSettings, applyTheme, watchSystemTheme } from './appearance.js';
-import { matchesExcludedDomain } from '../util/domain.js';
+import { matchesExcludedDomain, stripWww } from '../util/domain.js';
 
 function send(message) {
   return api.runtime.sendMessage(message).catch((error) => ({ error: String(error && error.message || error) }));
@@ -137,10 +137,14 @@ async function initPopup() {
       const tabs = await api.tabs.query({ active: true, currentWindow: true });
       const tab = Array.isArray(tabs) ? tabs[0] : null;
       if (!tab || !/^https?:/i.test(tab.url || '')) return '';
-      return new URL(tab.url).hostname.replace(/^www\./i, '');
+      return new URL(tab.url).hostname.toLowerCase();
     } catch {
       return '';
     }
+  }
+
+  function preferredHost(rawHost) {
+    return settings.grouping.stripWww ? stripWww(rawHost) : rawHost;
   }
 
   async function refreshSite() {
@@ -150,9 +154,11 @@ async function initPopup() {
       return;
     }
     siteRow.hidden = false;
-    const excluded = matchesExcludedDomain(currentHost, settings.rules.excludedDomains);
+    const excluded =
+      matchesExcludedDomain(currentHost, settings.rules.excludedDomains) ||
+      matchesExcludedDomain(stripWww(currentHost), settings.rules.excludedDomains);
     blockToggle.checked = excluded;
-    siteHint.textContent = excluded ? t('popup_siteExcluded') : currentHost;
+    siteHint.textContent = excluded ? t('popup_siteExcluded') : preferredHost(currentHost);
   }
 
   huddleButton.addEventListener('click', async () => {
@@ -176,9 +182,10 @@ async function initPopup() {
 
   blockToggle.addEventListener('change', async () => {
     if (!currentHost) return;
-    const result = await send({ type: blockToggle.checked ? 'exclude-host' : 'include-host', host: currentHost });
+    const targetHost = blockToggle.checked ? preferredHost(currentHost) : currentHost;
+    const result = await send({ type: blockToggle.checked ? 'exclude-host' : 'include-host', host: targetHost });
     if (result && result.settings) settings = result.settings;
-    siteHint.textContent = blockToggle.checked ? t('popup_siteExcluded') : currentHost;
+    siteHint.textContent = blockToggle.checked ? t('popup_siteExcluded') : preferredHost(currentHost);
     await refresh();
   });
 

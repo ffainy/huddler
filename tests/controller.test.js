@@ -530,4 +530,13 @@ describe('controller popup preview', () => {
     const state = await controller.handleMessage({ type: 'get-state', windowId: 1 });
     expect(state.groupCount).toBe(0);
   });
+
+  it('removes both bare and www-prefixed exact entries on include-host', async () => {
+    const { controller } = await boot({
+      settings: { rules: { excludedDomains: ['www.example.com', 'other.test'] } },
+      tabs: [tab(1, 'https://www.example.com/a')],
+    });
+    const result = await controller.handleMessage({ type: 'include-host', host: 'example.com' });
+    expect(result.settings.rules.excludedDomains).toEqual(['other.test']);
+  });
 });
